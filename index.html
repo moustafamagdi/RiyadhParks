@@ -15,8 +15,12 @@
     }
     #map {
       width: 100%;
-      height: 420px;
+      height: clamp(330px, 56svh, 430px);
       z-index: 1;
+    }
+    @media (max-width: 1023px) {
+      #mapPanel.map-only { display: flex; }
+      #mapPanel.map-only #map { flex: 1; height: auto; min-height: clamp(330px, 56svh, 430px); }
     }
     @media (min-width: 1024px) {
       #map {
@@ -139,12 +143,6 @@
         <span class="hidden md:inline">تحديد على الخريطة</span>
       </button>
 
-      <button id="apiSettingsBtn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-slate-200 transition cursor-pointer" title="ربط مفتاح Google Places API للتحديث الحي">
-        <i data-lucide="key-round" class="w-4 h-4 text-amber-600"></i>
-        <span class="hidden md:inline">ربط Google API</span>
-      </button>
-
-
     </div>
   </header>
 
@@ -154,55 +152,12 @@
     <span id="toastText"></span>
   </div>
 
-  <!-- Google Places API Settings Modal -->
-  <div id="apiModal" class="hidden fixed inset-0 z-[2000] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-          <i data-lucide="key-round" class="w-4 h-4 text-amber-600"></i>
-          <span>ربط Google Places API (تحديث حي)</span>
-        </h2>
-        <button id="closeApiModalBtn" type="button" class="text-slate-400 hover:text-slate-700 cursor-pointer p-1">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed">أدخل مفتاح <strong>Google Places API (New)</strong> لجلب أحدث التقييمات وتعليقات الزوار مباشرة عند فتح أي حديقة. يُحفظ المفتاح محلياً في متصفحك فقط.</p>
-      <div>
-        <label for="apiKeyInput" class="block text-xs font-semibold text-slate-700 mb-1">مفتاح API</label>
-        <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" dir="ltr" />
-      </div>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button id="clearApiKeyBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">مسح</button>
-        <button id="saveApiKeyBtn" type="button" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">حفظ وتفعيل</button>
-      </div>
-
-      <div class="pt-3 border-t border-slate-200 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-800">تحديث جميع الحدائق دفعة واحدة</span>
-          <span id="batchCountLabel" class="text-[11px] text-slate-500"></span>
-        </div>
-        <p class="text-[11px] text-slate-500 leading-relaxed">يجلب التقييمات والتعليقات وحالة السور والأرضية لباقي الحدائق، ويحفظها في متصفحك مع إمكانية تنزيلها كملف JSON.</p>
-        <div id="batchProgressWrap" class="hidden space-y-1">
-          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-            <div id="batchProgressBar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div>
-          </div>
-          <div id="batchProgressText" class="text-[11px] font-semibold text-emerald-700"></div>
-        </div>
-        <div class="flex gap-2">
-          <button id="batchUpdateBtn" type="button" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold py-2 px-3 rounded-xl cursor-pointer">تحديث كل الحدائق الآن</button>
-          <button id="batchStopBtn" type="button" class="hidden bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold py-2 px-3 rounded-xl cursor-pointer">إيقاف</button>
-          <button id="exportLiveJsonBtn" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 px-3 rounded-xl cursor-pointer">تنزيل JSON</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Mobile View Switcher -->
   <div class="lg:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
     <div class="inline-flex rounded-xl bg-slate-100 p-1 w-full">
-      <button type="button" data-mobile-view="split" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm">كلاهما</button>
-      <button type="button" data-mobile-view="map" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600">الخريطة</button>
-      <button type="button" data-mobile-view="list" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600">القائمة والفلترة</button>
+      <button type="button" data-mobile-view="split" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600" aria-pressed="false">كلاهما</button>
+      <button type="button" data-mobile-view="map" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600" aria-pressed="false">الخريطة</button>
+      <button type="button" data-mobile-view="list" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm" aria-pressed="true">القائمة والفلترة</button>
     </div>
   </div>
 
@@ -210,16 +165,16 @@
   <main class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden">
 
     <!-- Sidebar: Filters + Results -->
-    <aside id="sidebarPanel" class="w-full lg:w-[410px] xl:w-[450px] bg-white border-l border-slate-200 flex flex-col lg:h-[calc(100vh-68px)] order-2 lg:order-1">
+    <aside id="sidebarPanel" class="w-full min-w-0 lg:w-[410px] xl:w-[450px] bg-white border-l border-slate-200 flex flex-col lg:h-[calc(100vh-68px)] order-2 lg:order-1">
 
       <!-- Search & Quick Filters -->
       <div class="p-3.5 border-b border-slate-200 space-y-3 bg-slate-50/70">
         <div class="flex gap-2">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="searchInput" type="text" placeholder="ابحث باسم الحديقة أو الحي..." class="w-full bg-white border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
+            <input id="searchInput" type="search" aria-label="ابحث باسم الحديقة أو الحي" placeholder="ابحث باسم الحديقة أو الحي..." class="w-full bg-white border border-slate-200 rounded-xl pr-9 pl-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
           </div>
-          <button id="toggleFiltersBtn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
+          <button id="toggleFiltersBtn" type="button" aria-controls="filtersBody" aria-expanded="false" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-600"></i>
             <span>الفلاتر</span>
             <span id="activeFilterCount" class="hidden bg-emerald-600 text-white text-[10px] w-4 h-4 rounded-full items-center justify-center">0</span>
@@ -300,7 +255,7 @@
       <div class="px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-slate-500 border-b border-slate-100">
         <div class="flex items-center gap-2 min-w-0">
           <span id="resultsSummary" class="font-medium text-slate-700 truncate">عرض 783 حديقة</span>
-          <button id="boundsToggleBtn" type="button" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer shrink-0" title="تحديث القائمة تلقائياً حسب المنطقة الظاهرة على الخريطة">نطاق الخريطة ✓</button>
+          <button id="boundsToggleBtn" type="button" aria-pressed="true" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer shrink-0" title="تحديث القائمة تلقائياً حسب المنطقة الظاهرة على الخريطة">نطاق الخريطة ✓</button>
         </div>
         <span id="locationStatusText" class="text-[11px] text-slate-400 truncate">حدد موقعك لحساب المسافات</span>
       </div>
@@ -310,7 +265,7 @@
     </aside>
 
     <!-- Map Container -->
-    <section id="mapPanel" class="flex-1 relative order-1 lg:order-2 bg-slate-200">
+    <section id="mapPanel" class="flex-1 relative order-1 lg:order-2 bg-slate-200 hidden lg:block" aria-label="خريطة حدائق الرياض">
       <div id="map"></div>
 
       <!-- Map Pick Mode Overlay -->
@@ -411,11 +366,17 @@
       pickingLocation: false,
       selectedParkId: null,
       filtersExpanded: true,
-      mobileView: 'split',
+      mobileView: 'list',
       listLimit: 50,
-      mapBoundsOnly: true,
-      googleApiKey: (() => { try { return localStorage.getItem('riyadh_parks_gapi') || ''; } catch(e) { return ''; } })()
+      mapBoundsOnly: true
     };
+
+    const desktopLayout = window.matchMedia('(min-width: 1024px)');
+    const mapPanel = document.getElementById('mapPanel');
+    const sidebarPanel = document.getElementById('sidebarPanel');
+    const boundsToggle = document.getElementById('boundsToggleBtn');
+    const mapVisible = () => desktopLayout.matches || state.mobileView !== 'list';
+    let pendingLocationFit = false;
 
     // Map Initialization
     const map = L.map('map', {
@@ -454,7 +415,9 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
     }
 
-    function getFilteredParks() {
+    function getFilteredParks({ ignoreBounds = false } = {}) {
+      const bounds = !ignoreBounds && mapVisible() && state.mapBoundsOnly && map.getZoom() >= 12
+        ? map.getBounds() : null;
       const q = state.search.trim().toLowerCase();
       let list = state.parks.filter(p => {
         if (q && !p.name.toLowerCase().includes(q) && !(p.nameEn || '').toLowerCase().includes(q) && !p.district.toLowerCase().includes(q)) {
@@ -472,10 +435,7 @@
         for (const f of state.selectedFeatures) {
           if (!p.features.includes(f)) return false;
         }
-        if (state.mapBoundsOnly && map.getZoom() >= 12) {
-          const b = map.getBounds();
-          if (!b.contains([p.lat, p.lng])) return false;
-        }
+        if (bounds && !bounds.contains([p.lat, p.lng])) return false;
         return true;
       });
 
@@ -560,19 +520,7 @@
             <p class="text-[11px] text-slate-600 leading-relaxed">${park.hoursText}</p>
             <p class="text-xs text-slate-700 leading-relaxed">${park.description}</p>
             <div class="flex flex-wrap gap-1 pt-0.5">${tags}</div>
-            ${park.liveReviews && park.liveReviews.length ? `
-              <div class="mt-2 pt-2 border-t border-slate-100 space-y-1.5 max-h-32 overflow-y-auto">
-                <div class="text-[11px] font-bold text-slate-700">أحدث تعليقات الزوار (مباشر):</div>
-                ${park.liveReviews.slice(0, 3).map(r => `
-                  <div class="bg-slate-50 rounded-lg p-1.5 text-[11px] text-slate-600">
-                    <div class="flex justify-between font-semibold text-slate-700"><span>${r.author}</span><span class="text-amber-600">${r.rating ? '★ ' + r.rating : ''}</span></div>
-                    <p class="mt-0.5 line-clamp-2">${r.text}</p>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
             <div class="flex gap-1.5 mt-2">
-              <button type="button" data-live-park="${park.id}" class="live-fetch-btn flex-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-semibold py-1.5 px-2 rounded-lg cursor-pointer">تحديث حي (API)</button>
               <a href="${park.mapUrl}" target="_blank" rel="noopener noreferrer" style="color:#ffffff !important;" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold py-1.5 px-2 rounded-lg shadow-sm">خرائط جوجل</a>
             </div>
           </div>
@@ -580,23 +528,30 @@
       `;
     }
 
-    function selectPark(parkId, panTo = true) {
-      state.selectedParkId = parkId;
+    function selectPark(parkId) {
       const park = state.parks.find(p => p.id === parkId);
-      const marker = markerById.get(parkId);
-      if (park && panTo) {
-        map.setView([park.lat, park.lng], 14, { animate: true });
+      if (!park) return;
+      pendingLocationFit = false;
+      const wasHidden = !mapVisible();
+      if (wasHidden) setMobileView('map', { refresh: false });
+      state.selectedParkId = parkId;
+      map.closePopup();
+      map.setView([park.lat, park.lng], Math.max(map.getZoom(), 14), { animate: false });
+      renderAll();
+      markerById.get(parkId)?.openPopup();
+      if (!desktopLayout.matches) {
+        window.scrollTo(0, 0);
       }
-      if (marker) {
-        marker.openPopup();
+      if (wasHidden) {
+        document.querySelector('[data-mobile-view="map"]').focus({ preventScroll: true });
       }
-      renderListOnly();
     }
 
     let currentFiltered = [];
     let currentNearest = null;
 
     function renderMap() {
+      const openParkId = [...markerById].find(([, marker]) => marker.isPopupOpen())?.[0];
       markersLayer.clearLayers();
       userLayer.clearLayers();
       markerById.clear();
@@ -630,7 +585,7 @@
         if (isNearest || isSelected || (z >= 13 && inView)) {
           const size = isNearest ? 34 : (isSelected ? 32 : 26);
           const bg = isNearest ? '#d97706' : (isSelected ? '#047857' : '#059669');
-          const inner = isNearest ? '★' : '🌳';
+          const inner = isNearest ? '★' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-5 7h2l-4 6h14l-4-6h2l-5-7zm0 13v5"/></svg>';
           const icon = L.divIcon({
             className: '',
             html: `<div class="custom-pin ${isNearest ? 'nearest-pin' : ''}" style="width:${size}px;height:${size}px;background:${bg};color:#fff;font-size:${isNearest ? 15 : 12}px;">${inner}</div>`,
@@ -663,6 +618,14 @@
         marker.addTo(markersLayer);
         markerById.set(park.id, marker);
       });
+      const openMarker = markerById.get(openParkId);
+      if (openMarker && mapVisible()) {
+        // Redrawing after a pan should not close the popup or trigger another pan.
+        const popup = openMarker.getPopup();
+        popup.options.autoPan = false;
+        openMarker.openPopup();
+        popup.options.autoPan = true;
+      }
     }
 
     function renderListOnly() {
@@ -730,7 +693,7 @@
           <div class="flex flex-wrap gap-1 mt-2.5">${featureBadges}</div>
 
           <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
-            <span class="text-[11px] font-semibold text-emerald-700">عرض على الخريطة</span>
+            <button type="button" class="park-map-btn text-[11px] font-semibold text-emerald-700 py-1">عرض على الخريطة</button>
             <a href="${park.mapUrl}" target="_blank" rel="noopener noreferrer" class="park-dir-link inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700">
               <i data-lucide="external-link" class="w-3 h-3"></i>
               <span>خرائط جوجل</span>
@@ -740,7 +703,7 @@
 
         card.addEventListener('click', (e) => {
           if (e.target.closest('.park-dir-link')) return;
-          selectPark(park.id, true);
+          selectPark(park.id);
         });
 
         listEl.appendChild(card);
@@ -813,19 +776,31 @@
       lucide.createIcons();
     }
 
+    function fitLocationOnMap(nearest) {
+      const { lat, lng } = state.userLocation;
+      if (nearest) {
+        const bounds = L.latLngBounds([[lat, lng], [nearest.lat, nearest.lng]]);
+        map.fitBounds(bounds.pad(0.3), { maxZoom: 15, animate: false, padding: [28, 28] });
+      } else {
+        map.setView([lat, lng], 13, { animate: false });
+      }
+    }
+
     function setUserLocation(lat, lng, label) {
       state.userLocation = { lat, lng, label };
       state.sortBy = 'nearest';
+      state.listLimit = 50;
       document.getElementById('sortSelect').value = 'nearest';
-      renderAll();
-      if (currentNearest) {
-        const bounds = L.latLngBounds([[lat, lng], [currentNearest.lat, currentNearest.lng]]);
-        map.fitBounds(bounds.pad(0.3));
-        showToast(`أقرب حديقة مطابقة هي "${currentNearest.name}" (${currentNearest.distance.toFixed(1)} كم)`);
-      } else {
-        map.setView([lat, lng], 13);
-        showToast('تم تحديد موقعك، لكن لا توجد حدائق مطابقة للفلاتر الحالية.');
+      const nearest = getNearestPark(getFilteredParks({ ignoreBounds: true }));
+      pendingLocationFit = !mapVisible();
+      if (!pendingLocationFit) {
+        map.closePopup();
+        fitLocationOnMap(nearest);
       }
+      renderAll();
+      showToast(nearest
+        ? `أقرب حديقة مطابقة هي "${nearest.name}" (${nearest.distance.toFixed(1)} كم)`
+        : 'تم تحديد موقعك، لكن لا توجد حدائق مطابقة للفلاتر الحالية.');
     }
 
     // Event Listeners
@@ -922,14 +897,18 @@
       renderAll();
     });
 
+    function setFiltersExpanded(expanded) {
+      state.filtersExpanded = expanded;
+      document.getElementById('filtersBody').classList.toggle('hidden', !expanded);
+      document.getElementById('toggleFiltersBtn').setAttribute('aria-expanded', String(expanded));
+    }
     document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
-      state.filtersExpanded = !state.filtersExpanded;
-      document.getElementById('filtersBody').classList.toggle('hidden', !state.filtersExpanded);
+      setFiltersExpanded(!state.filtersExpanded);
     });
 
     document.getElementById('focusNearestBtn').addEventListener('click', () => {
       if (currentNearest) {
-        selectPark(currentNearest.id, true);
+        selectPark(currentNearest.id);
       }
     });
 
@@ -967,6 +946,10 @@
     }
 
     document.getElementById('pickOnMapBtn').addEventListener('click', () => {
+      if (!mapVisible()) {
+        setMobileView('map');
+        window.scrollTo(0, 0);
+      }
       setPickMode(!state.pickingLocation);
     });
 
@@ -976,6 +959,7 @@
 
     document.getElementById('boundsToggleBtn').addEventListener('click', (e) => {
       state.mapBoundsOnly = !state.mapBoundsOnly;
+      e.currentTarget.setAttribute('aria-pressed', String(state.mapBoundsOnly));
       e.currentTarget.textContent = state.mapBoundsOnly ? 'نطاق الخريطة ✓' : 'نطاق الخريطة';
       e.currentTarget.className = state.mapBoundsOnly
         ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer shrink-0'
@@ -987,7 +971,7 @@
     let moveTimer = null;
     let lastOsmBboxKey = '';
     async function fetchOsmForViewport() {
-      if (map.getZoom() < 13) return;
+      if (!mapVisible() || map.getZoom() < 13) return;
       const b = map.getBounds();
       const sLat = b.getSouth().toFixed(3), wLng = b.getWest().toFixed(3);
       const nLat = b.getNorth().toFixed(3), eLng = b.getEast().toFixed(3);
@@ -1041,6 +1025,7 @@
     map.on('moveend', () => {
       clearTimeout(moveTimer);
       moveTimer = setTimeout(() => {
+        if (!mapVisible()) return;
         state.listLimit = 50;
         renderAll();
         fetchOsmForViewport();
@@ -1116,311 +1101,46 @@
       }
     }
 
-    // Mobile view switcher
+    // Mobile view state is independent of the desktop split layout.
+    function setMobileView(view, { refresh = true } = {}) {
+      state.mobileView = view;
+      const visible = mapVisible();
+      document.querySelectorAll('.mobile-view-btn').forEach(btn => {
+        const active = btn.dataset.mobileView === view;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 'mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm'
+          : 'mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600';
+      });
+      mapPanel.classList.toggle('hidden', !visible);
+      mapPanel.classList.toggle('map-only', !desktopLayout.matches && view === 'map');
+      sidebarPanel.classList.toggle('hidden', !desktopLayout.matches && view === 'map');
+      sidebarPanel.classList.toggle('flex', desktopLayout.matches || view !== 'map');
+      boundsToggle.hidden = !visible;
+      if (visible) {
+        map.invalidateSize({ pan: false });
+        if (pendingLocationFit && refresh) {
+          pendingLocationFit = false;
+          fitLocationOnMap(getNearestPark(getFilteredParks({ ignoreBounds: true })));
+        }
+      } else {
+        map.closePopup();
+        setPickMode(false);
+      }
+      if (refresh) renderAll();
+    }
     document.querySelectorAll('.mobile-view-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.mobileView = btn.dataset.mobileView;
-        document.querySelectorAll('.mobile-view-btn').forEach(b => {
-          const active = b.dataset.mobileView === state.mobileView;
-          b.className = active
-            ? 'mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm'
-            : 'mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600';
-        });
-        const mapPanel = document.getElementById('mapPanel');
-        const sidebarPanel = document.getElementById('sidebarPanel');
-        if (state.mobileView === 'map') {
-          mapPanel.classList.remove('hidden');
-          sidebarPanel.classList.add('hidden');
-        } else if (state.mobileView === 'list') {
-          mapPanel.classList.add('hidden');
-          sidebarPanel.classList.remove('hidden');
-        } else {
-          mapPanel.classList.remove('hidden');
-          sidebarPanel.classList.remove('hidden');
-        }
-        setTimeout(() => map.invalidateSize(), 120);
-      });
+      btn.addEventListener('click', () => setMobileView(btn.dataset.mobileView));
     });
-
-    // Google Places API (New) Live Fetch + Settings Modal
-    function openApiModal() {
-      document.getElementById('apiKeyInput').value = state.googleApiKey || '';
-      document.getElementById('apiModal').classList.remove('hidden');
-      lucide.createIcons();
-    }
-    document.getElementById('apiSettingsBtn').addEventListener('click', openApiModal);
-    document.getElementById('closeApiModalBtn').addEventListener('click', () => {
-      document.getElementById('apiModal').classList.add('hidden');
-    });
-    document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
-      const val = document.getElementById('apiKeyInput').value.trim();
-      state.googleApiKey = val;
-      try { localStorage.setItem('riyadh_parks_gapi', val); } catch (e) {}
-      document.getElementById('apiModal').classList.add('hidden');
-      showToast(val ? 'تم حفظ مفتاح Google Places API بنجاح.' : 'تم مسح المفتاح.');
-    });
-    document.getElementById('clearApiKeyBtn').addEventListener('click', () => {
-      state.googleApiKey = '';
-      document.getElementById('apiKeyInput').value = '';
-      try { localStorage.removeItem('riyadh_parks_gapi'); } catch (e) {}
-      document.getElementById('apiModal').classList.add('hidden');
-      showToast('تم مسح مفتاح API.');
-    });
-
-    // Restore locally cached Google Places enrichments if any
-    function restoreEnrichedCache() {
-      try {
-        const raw = localStorage.getItem('riyadh_parks_enriched_v1');
-        if (!raw) return;
-        const mapCache = JSON.parse(raw);
-        state.parks.forEach(p => {
-          const c = mapCache[p.id];
-          if (!c) return;
-          if (c.rating != null) p.rating = c.rating;
-          if (c.reviews != null) p.reviews = c.reviews;
-          if (c.mapUrl) p.mapUrl = c.mapUrl;
-          if (c.hoursText) p.hoursText = c.hoursText;
-          if (c.surface) {
-            p.surface = c.surface;
-            if (c.surface === 'rubber' && !p.features.includes('rubber')) p.features.push('rubber');
-          }
-          if (c.fenced !== undefined && c.fenced !== null) {
-            p.fenced = c.fenced;
-            if (c.fenced && !p.features.includes('fenced')) p.features.push('fenced');
-          }
-          if (c.liveReviews) p.liveReviews = c.liveReviews;
-        });
-      } catch (e) {}
-    }
-
-    function saveEnrichedCache() {
-      try {
-        const out = {};
-        state.parks.forEach(p => {
-          if (p.liveReviews || p.rating != null || p.fenced !== null || p.surface !== null) {
-            out[p.id] = {
-              rating: p.rating,
-              reviews: p.reviews,
-              mapUrl: p.mapUrl,
-              hoursText: p.hoursText,
-              surface: p.surface,
-              fenced: p.fenced,
-              liveReviews: p.liveReviews || null
-            };
-          }
-        });
-        localStorage.setItem('riyadh_parks_enriched_v1', JSON.stringify(out));
-      } catch (e) {}
-    }
-
-    let batchRunning = false;
-    let batchAbort = false;
-
-    async function fetchSingleParkFromGoogle(park) {
-      const resp = await fetch('https://places.googleapis.com/v1/places:searchText', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': state.googleApiKey,
-          'X-Goog-FieldMask': 'places.id,places.displayName,places.rating,places.userRatingCount,places.googleMapsUri,places.regularOpeningHours.weekdayDescriptions,places.accessibilityOptions,places.reviews'
-        },
-        body: JSON.stringify({
-          textQuery: `${park.name} الرياض`,
-          languageCode: 'ar',
-          locationBias: { circle: { center: { latitude: park.lat, longitude: park.lng }, radius: 800.0 } },
-          maxResultCount: 1
-        })
-      });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const json = await resp.json();
-      const place = json.places?.[0];
-      if (!place) return null;
-      const reviews = (place.reviews || []).slice(0, 5).map(r => ({
-        author: r.authorAttribution?.displayName || 'زائر',
-        rating: r.rating || null,
-        text: r.text?.text || ''
-      }));
-      const combined = reviews.map(r => r.text).join(' ');
-      let surface = park.surface;
-      if (/ترتان|مطاط|ربر|rubber/i.test(combined)) surface = 'rubber';
-      else if (/رمل|تراب|sand/i.test(combined)) surface = 'sand';
-      let fenced = park.fenced;
-      if (/بدون سور|لا يوجد سور|مفتوحة على الشارع|غير مسورة/i.test(combined)) fenced = false;
-      else if (/مسورة|مسوّرة|بسور|محاطة بسور/i.test(combined)) fenced = true;
-
-      if (place.rating != null) park.rating = place.rating;
-      if (place.userRatingCount != null) park.reviews = place.userRatingCount;
-      if (place.googleMapsUri) park.mapUrl = place.googleMapsUri;
-      if (place.regularOpeningHours?.weekdayDescriptions?.length) park.hoursText = place.regularOpeningHours.weekdayDescriptions[0];
-      if (surface) {
-        park.surface = surface;
-        if (surface === 'rubber' && !park.features.includes('rubber')) park.features.push('rubber');
-      }
-      if (fenced !== undefined && fenced !== null) {
-        park.fenced = fenced;
-        if (fenced && !park.features.includes('fenced')) park.features.push('fenced');
-      }
-      park.liveReviews = reviews;
-      return park;
-    }
-
-    document.getElementById('batchUpdateBtn').addEventListener('click', async () => {
-      const key = document.getElementById('apiKeyInput').value.trim() || state.googleApiKey;
-      if (!key) {
-        showToast('أدخل مفتاح Google Places API أولاً.');
-        return;
-      }
-      state.googleApiKey = key;
-      try { localStorage.setItem('riyadh_parks_gapi', key); } catch (e) {}
-
-      const targets = state.parks.filter(p => !p.liveReviews);
-      if (targets.length === 0) {
-        showToast('جميع الحدائق محدّثة بالفعل!');
-        return;
-      }
-
-      batchRunning = true;
-      batchAbort = false;
-      document.getElementById('batchUpdateBtn').classList.add('hidden');
-      document.getElementById('batchStopBtn').classList.remove('hidden');
-      document.getElementById('batchProgressWrap').classList.remove('hidden');
-
-      let done = 0;
-      let okCount = 0;
-      const concurrency = 4;
-      for (let i = 0; i < targets.length; i += concurrency) {
-        if (batchAbort) break;
-        const chunk = targets.slice(i, i + concurrency);
-        await Promise.all(chunk.map(async (p) => {
-          try {
-            const res = await fetchSingleParkFromGoogle(p);
-            if (res) okCount++;
-          } catch (err) {}
-          done++;
-        }));
-        const pct = Math.round((done / targets.length) * 100);
-        document.getElementById('batchProgressBar').style.width = pct + '%';
-        document.getElementById('batchProgressText').textContent = `تم فحص ${done} من ${targets.length} حديقة (نجح: ${okCount})`;
-        if (done % 20 === 0) {
-          saveEnrichedCache();
-          renderAll();
-        }
-        await new Promise(r => setTimeout(r, 120));
-      }
-
-      saveEnrichedCache();
-      renderAll();
-      batchRunning = false;
-      document.getElementById('batchUpdateBtn').classList.remove('hidden');
-      document.getElementById('batchStopBtn').classList.add('hidden');
-      showToast(batchAbort ? `تم الإيقاف المؤقت عند ${done} حديقة وحفظ النتائج.` : `اكتمل تحديث ${okCount} حديقة وحفظها!`);
-    });
-
-    document.getElementById('batchStopBtn').addEventListener('click', () => {
-      batchAbort = true;
-    });
-
-    document.getElementById('exportLiveJsonBtn').addEventListener('click', () => {
-      const dataStr = JSON.stringify(state.parks, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'riyadh_parks_updated.json';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('تم تنزيل ملف البيانات المحدّثة (riyadh_parks_updated.json).');
-    });
-
-    async function fetchLiveParkDetails(parkId) {
-      const park = state.parks.find(p => p.id === parkId);
-      if (!park) return;
-
-      if (!state.googleApiKey) {
-        openApiModal();
-        showToast('أدخل مفتاح Google Places API لتفعيل التحديث الحي للتعليقات والتقييمات.');
-        return;
-      }
-
-      showToast(`جاري تحديث بيانات "${park.name}" من خرائط جوجل...`);
-      try {
-        let data;
-        {
-          const resp = await fetch('https://places.googleapis.com/v1/places:searchText', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Goog-Api-Key': state.googleApiKey,
-              'X-Goog-FieldMask': 'places.id,places.displayName,places.rating,places.userRatingCount,places.googleMapsUri,places.regularOpeningHours.weekdayDescriptions,places.accessibilityOptions,places.reviews'
-            },
-            body: JSON.stringify({
-              textQuery: `${park.name} الرياض`,
-              languageCode: 'ar',
-              locationBias: { circle: { center: { latitude: park.lat, longitude: park.lng }, radius: 800.0 } },
-              maxResultCount: 1
-            })
-          });
-          if (!resp.ok) throw new Error('HTTP ' + resp.status);
-          const json = await resp.json();
-          const place = json.places?.[0];
-          if (!place) throw new Error('لم يتم العثور على الحديقة');
-          const reviews = (place.reviews || []).slice(0, 5).map(r => ({
-            author: r.authorAttribution?.displayName || 'زائر',
-            rating: r.rating || null,
-            text: r.text?.text || ''
-          }));
-          const combined = reviews.map(r => r.text).join(' ');
-          let surface = park.surface;
-          if (/ترتان|مطاط|ربر|rubber/i.test(combined)) surface = 'rubber';
-          else if (/رمل|تراب|sand/i.test(combined)) surface = 'sand';
-          let fenced = park.fenced;
-          if (/بدون سور|لا يوجد سور|مفتوحة على الشارع|غير مسورة/i.test(combined)) fenced = false;
-          else if (/مسورة|مسوّرة|بسور|محاطة بسور/i.test(combined)) fenced = true;
-
-          data = {
-            rating: place.rating ?? park.rating,
-            reviewsCount: place.userRatingCount ?? park.reviews,
-            mapUrl: place.googleMapsUri || park.mapUrl,
-            openingHours: place.regularOpeningHours?.weekdayDescriptions || [],
-            surface,
-            fenced,
-            reviews
-          };
-        }
-
-        if (data.rating != null) park.rating = data.rating;
-        if (data.reviewsCount != null) park.reviews = data.reviewsCount;
-        if (data.mapUrl) park.mapUrl = data.mapUrl;
-        if (data.openingHours?.length) park.hoursText = data.openingHours[0];
-        if (data.surface) {
-          park.surface = data.surface;
-          if (data.surface === 'rubber' && !park.features.includes('rubber')) park.features.push('rubber');
-        }
-        if (data.fenced !== undefined && data.fenced !== null) {
-          park.fenced = data.fenced;
-          if (data.fenced && !park.features.includes('fenced')) park.features.push('fenced');
-        }
-        park.liveReviews = data.reviews || [];
-
-        renderAll();
-        selectPark(park.id, false);
-        showToast(`تم تحديث "${park.name}" بنجاح (${park.liveReviews.length} تعليقات حديثة).`);
-      } catch (err) {
-        showToast('تعذر جلب التحديث الحي من Google Places API. تحقق من صحة المفتاح وتفعيل Places API (New).');
-      }
-    }
-
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('.live-fetch-btn');
-      if (btn) fetchLiveParkDetails(btn.dataset.livePark);
+    desktopLayout.addEventListener('change', () => {
+      setFiltersExpanded(desktopLayout.matches);
+      setMobileView(state.mobileView);
     });
 
     // Initial render + auto-load all Riyadh parks from OpenStreetMap
-    restoreEnrichedCache();
     populateDistrictSelect();
-    renderAll();
+    setFiltersExpanded(desktopLayout.matches);
+    setMobileView(state.mobileView);
     syncAllRiyadhParksFromOsm();
   </script>
 </body>

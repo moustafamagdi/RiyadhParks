@@ -24,3 +24,17 @@ html[data-theme=dark] #nearestDirectionsLink{background:#1c2d3d!important;color:
 @media(max-width:639px){.rp-header-brand>div:last-child{min-width:0}.rp-header-brand>div:last-child>div{flex-wrap:wrap;justify-content:center;gap:4px}}
 
 .rp-visit-link{display:block;margin-top:10px;padding:8px 10px;border:1px solid #8cb7a7;border-radius:9px;background:#f0fdf4;color:#065f46;font:600 12px/1.6 system-ui;cursor:pointer}.rp-visit-hint{border-top:1px solid #8cb7a7;margin-top:10px;padding-top:8px;font:12px/1.7 system-ui}.rp-app-dialog select{width:100%;display:block;margin-top:6px;padding:9px;border:1px solid #94a3b8;border-radius:9px;background:var(--panel);color:var(--ink);font:inherit}html[data-theme=dark] .rp-visit-link{background:#153b35;color:#a7f3d0;border-color:#628574}
+
+/* Map park card: clear hierarchy and generous touch targets in both themes. */
+.rp-popup-nearest{display:flex;align-items:center;justify-content:center;min-height:40px;padding:9px 34px;background:#fef3c7;color:#78350f;font:700 12px/1.6 system-ui;text-align:center;border-bottom:1px solid #e9cb79}
+.leaflet-popup-content .rp-popup-body{padding:14px;line-height:1.7}.leaflet-popup-content .rp-popup-body h2{margin:0;line-height:1.6}.leaflet-popup-content .rp-popup-body p{margin:6px 0}
+.rp-popup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:12px;margin-top:12px;border-top:1px solid #cbd5e1}
+.leaflet-popup-content .rp-popup-action{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:9px 8px;border:1px solid #94a3b8;border-radius:10px;background:#fff;color:#334155;font:600 12px/1.5 system-ui;text-align:center;text-decoration:none;cursor:pointer}
+.leaflet-popup-content .rp-popup-directions{grid-column:1/-1;background:#047857;border-color:#047857;color:#fff!important}.leaflet-popup-content .rp-popup-directions:hover{background:#065f46}
+.leaflet-popup-content .rp-popup-review{background:#ecfdf5;border-color:#6eaa94;color:#065f46}.leaflet-popup-content .rp-popup-correction:hover{background:#f1f5f9}.leaflet-popup-content .rp-popup-review:hover{background:#d1fae5}
+.leaflet-popup-content .rp-popup-action:focus-visible{outline:3px solid #0d9488;outline-offset:2px}
+.leaflet-container a.leaflet-popup-close-button{width:30px;height:30px;top:5px;right:5px;border-radius:8px;background:#ffffffeb;color:#334155;font:22px/30px system-ui;z-index:1}
+html[data-theme=dark] .rp-popup-nearest{background:#493916;color:#fde68a;border-color:#786235}html[data-theme=dark] .rp-popup-actions{border-color:#475569}
+html[data-theme=dark] .leaflet-popup-content .rp-popup-correction{background:#1e293b;color:#e2e8f0;border-color:#64748b}html[data-theme=dark] .leaflet-popup-content .rp-popup-review{background:#153b35;color:#a7f3d0;border-color:#628574}html[data-theme=dark] .leaflet-popup-content .rp-popup-correction:hover{background:#334155}html[data-theme=dark] .leaflet-popup-content .rp-popup-review:hover{background:#205448}
+html[data-theme=dark] .leaflet-container a.leaflet-popup-close-button{background:#1e293b;color:#f1f5f9}
+.leaflet-popup-content .rp-popup-body{max-height:min(42svh,360px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.leaflet-popup-content .rp-popup-actions{position:sticky;bottom:-14px;background:#fff;padding-bottom:14px;isolation:isolate}html[data-theme=dark] .leaflet-popup-content .rp-popup-actions{background:#172235}

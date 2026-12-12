@@ -512,7 +512,7 @@
         ? `<span class="inline-block bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold px-2 py-0.5 rounded-full">يبعد ${park.distance.toFixed(1)} كم</span>`
         : '';
       const nearestTag = isNearest
-        ? `<div class="bg-amber-500 text-white text-[11px] font-bold px-3 py-1 flex items-center gap-1">★ أقرب حديقة مطابقة إليك</div>`
+        ? `<div class="rp-popup-nearest">★ أقرب حديقة مطابقة إليك</div>`
         : '';
       const tags = park.features.slice(0, 6).map(k => {
         const def = FEATURE_MAP[k];
@@ -522,7 +522,7 @@
       return `
         <div>
           ${nearestTag}
-          <div class="p-3 space-y-2">
+          <div class="rp-popup-body p-3 space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <h2 class="font-bold text-sm text-slate-900 leading-snug">${rpEscape(park.name)}</h2>
@@ -542,11 +542,11 @@
             <p class="text-xs text-slate-700 leading-relaxed">${rpEscape(park.description)}</p>
             <div class="flex flex-wrap gap-1 pt-0.5">${tags}</div>${!park.id.startsWith('osm-')?`<button type="button" class="rp-visit-link" data-original-content data-rp-visit="${rpEscape(park.id)}">${window.RPUI?.language==='en'?'Visited? Answer 3 quick questions':'زرت الحديقة؟ جاوب ٣ أسئلة'}</button>`:''}
             ${park.visitorRating ? `<div class="text-xs text-teal-700">تقييمات زوار الدليل: ★ ${Number(park.visitorRating.avg)} (${Number(park.visitorRating.count)}) <button type="button" data-rp-action="read" data-park-id="${rpEscape(park.id)}">قراءة</button></div>` : ''}
-            <div class="flex gap-1.5 mt-2">
-              <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" aria-label="${rpEscape((window.RPUI?.language==='en'?'Directions to ':'الاتجاهات إلى ')+park.name)}" target="_blank" rel="noopener noreferrer" style="color:#ffffff !important;" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold py-1.5 px-2 rounded-lg shadow-sm">خرائط جوجل</a>
-              <button type="button" data-rp-action="correction" data-park-id="${rpEscape(park.id)}" class="text-[11px] font-semibold text-slate-500 hover:text-emerald-700 border border-slate-200 hover:border-emerald-300 px-2 rounded-lg bg-white">اقترح تعديل</button>
+            <div class="rp-popup-actions">
+              <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" aria-label="${rpEscape((window.RPUI?.language==='en'?'Directions to ':'الاتجاهات إلى ')+park.name)}" target="_blank" rel="noopener noreferrer" style="color:#ffffff !important;" class="rp-popup-action rp-popup-directions">خرائط جوجل</a>
+              <button type="button" data-rp-action="correction" data-park-id="${rpEscape(park.id)}" class="rp-popup-action rp-popup-correction">اقترح تعديل</button>
+              <button type="button" class="rp-popup-action rp-popup-review" data-rp-action="review" data-park-id="${rpEscape(park.id)}">قيّم الحديقة</button>
             </div>
-            <button type="button" class="text-xs font-bold text-teal-700" data-rp-action="review" data-park-id="${rpEscape(park.id)}">قيّم الحديقة</button>
           </div>
         </div>
       `;

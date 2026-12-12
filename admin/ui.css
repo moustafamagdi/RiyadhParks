@@ -48,3 +48,7 @@ html[data-theme=dark] :is(input,select,textarea):focus{outline-color:#6ee7b7!imp
 html[data-theme=dark] .leaflet-control-attribution{background:#101c2eed!important;color:#cfdaea!important}
 html[data-theme=dark] .leaflet-container a{color:#a7f3d0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}
+.rp-analytics-table{width:100%;border-collapse:collapse;font-size:13px;text-align:start}
+.rp-analytics-table :is(th,td){padding:10px 6px;border-bottom:1px solid #cbd5e1;text-align:start;vertical-align:top}
+.rp-analytics-table th{font-weight:700}
+html[data-theme=dark] .rp-analytics-table :is(th,td){border-color:#344963}

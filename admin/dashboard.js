@@ -459,15 +459,53 @@ function addExtraOwnerTools() {
 }
 
 /* ---------- tabs & boot ---------- */
+let analyticsRequest=0;
+async function loadAnalytics() {
+  const ticket=++analyticsRequest,content=document.getElementById('analyticsContent');
+  content.textContent='جاري تحميل الإحصائيات…';
+  try {
+    const data=await api('/api/admin/analytics?days='+document.getElementById('analyticsDays').value);
+    if(ticket!==analyticsRequest)return;
+    content.textContent='';
+    const totals=el('div','grid grid-cols-2 gap-3');
+    for(const [label,value] of [['فتح الحدائق',data.totals.opens],['ضغطات الاتجاهات',data.totals.directions]]){
+      const card=el('div','bg-white border border-slate-200 rounded-xl p-4');
+      card.append(el('p','text-sm text-slate-500',label),el('strong','text-2xl text-slate-900',Number(value).toLocaleString('en-US')));totals.append(card);
+    }
+    content.append(totals,el('p','text-xs text-slate-500',data.from+' → '+data.through));
+    if(!data.parks.length){content.append(el('p','bg-white border rounded-xl p-4','لا توجد أحداث مسجلة في هذه الفترة بعد.'));return;}
+    const columns=el('div','grid sm:grid-cols-2 gap-3');
+    for(const [heading,key] of [['أكثر الحدائق فتحًا','opens'],['أكثر الحدائق طلبًا للاتجاهات','directions']]){
+      const section=el('section','bg-white border border-slate-200 rounded-xl p-4');section.append(el('h3','font-bold text-slate-900 mb-3',heading));
+      const table=el('table','rp-analytics-table');table.setAttribute('aria-label',heading);
+      const header=el('tr');header.append(el('th','','الحديقة'),el('th','','العدد'));const head=el('thead');head.append(header);table.append(head);
+      const body=el('tbody');
+      for(const row of [...data.parks].filter(p=>p[key]>0).sort((a,b)=>b[key]-a[key]||a.parkId.localeCompare(b.parkId)).slice(0,10)){
+        const tr=el('tr'),name=el('td');const park=effectivePark(row.parkId);
+        const button=el('button','text-emerald-700 underline text-right',park?.name||row.parkId);button.type='button';
+        if(park)window.RPUI?.bind(button,()=>window.RPUI.parkValue(park,'name'));
+        button.onclick=()=>{if(park){selectTab('editor');openEditor(row.parkId);}};
+        name.append(button);tr.append(name,el('td','',Number(row[key]).toLocaleString('en-US')));body.append(tr);
+      }
+      table.append(body);section.append(table);columns.append(section);
+    }
+    content.append(columns);
+    const section=el('section','bg-white border border-slate-200 rounded-xl p-4');section.append(el('h3','font-bold text-slate-900 mb-3','التوزيع اليومي'));
+    const table=el('table','rp-analytics-table'),head=el('thead'),header=el('tr');
+    for(const label of ['التاريخ','فتح الحدائق','ضغطات الاتجاهات'])header.append(el('th','',label));head.append(header);table.append(head);
+    const body=el('tbody');for(const row of [...data.daily].reverse()){const tr=el('tr');tr.append(el('td','',row.day),el('td','',row.opens),el('td','',row.directions));body.append(tr);}table.append(body);section.append(table);content.append(section);
+  } catch {if(ticket===analyticsRequest)content.textContent='تعذر تحميل الإحصائيات. حاول مرة أخرى.';}
+}
 function setupTabs() {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('bg-emerald-600', 'text-white'));
       btn.classList.add('bg-emerald-600', 'text-white');
-      for (const t of ['queue', 'editor', 'history']) {
+      for (const t of ['queue', 'editor', 'history','analytics']) {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== btn.dataset.tab);
       }
       if (btn.dataset.tab === 'history') loadHistory();
+      if (btn.dataset.tab === 'analytics') loadAnalytics();
     });
   });
   document.querySelector('.tab-btn[data-tab="queue"]').classList.add('bg-emerald-600', 'text-white');
@@ -485,7 +523,7 @@ async function refreshAll() {
 }
 
 function selectTab(name) {
-  if (!['queue','editor','history'].includes(name)) return;
+  if (!['queue','editor','history','analytics'].includes(name)) return;
   document.querySelector(`.tab-btn[data-tab="${name}"]`)?.click();
 }
 
@@ -522,6 +560,8 @@ function selectTab(name) {
     toast('تعذر تحميل بيانات الحدائق الأساسية');
   }
   setupEditor();
+  document.getElementById('analyticsDays').addEventListener('change',loadAnalytics);
+  document.getElementById('refreshAnalytics').addEventListener('click',loadAnalytics);
   await refreshAll();
   const params = new URLSearchParams(location.search);
   if (params.get('tab')) selectTab(params.get('tab'));

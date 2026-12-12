@@ -56,6 +56,14 @@ async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) {
       if (!(await admin())) return deny(cors);
       return json({ok:true,community},200,cors);
     }
+    if (path === '/api/admin/analytics' && request.method === 'GET') {
+      if (!(await admin())) return deny(cors);
+      return json(await analyticsReport(env,url.searchParams.get('days')),200,cors);
+    }
+    if (path === '/api/analytics/events' && request.method === 'POST') {
+      if (origin !== env.SITE_ORIGIN && origin !== url.origin) return deny(cors);
+      return await recordAnalytics(request,env,cors);
+    }
     if (path === '/admin' || path.startsWith('/admin/')) {
       if (!(await admin())) return deny({});
       if (!env.ASSETS) return json({ok:false,error:'unavailable'}, 503);
@@ -154,6 +162,34 @@ async function publicOverlay(env) {
 }
 
 /* ---------------- visitor submissions ---------------- */
+
+function analyticsDay(timestamp=Date.now()) {
+  return new Date(timestamp+3*3600000).toISOString().slice(0,10); // Riyadh UTC+3
+}
+async function recordAnalytics(request,env,cors) {
+  const body=await readJson(request);
+  if (!body || Object.keys(body).some(k=>!['parkId','event'].includes(k)) || !['park_open','directions_click'].includes(body.event)) return json(bad('bad_event'),400,cors);
+  const parkId=cleanId(body.parkId);
+  if (!parkId || !(await parkExists(env,BASE_ID_SET,parkId))) return json(bad('unknown_park'),400,cors);
+  // A separate short-lived anti-abuse bucket; never share the submission quota.
+  const now=Date.now(),hour=Math.floor(now/3600000),hash=await hashIp(request,env);
+  const rate=await env.DB.prepare('INSERT INTO rate_limits (ip_hash,bucket,count,expires_at) VALUES (?,?,1,?) ON CONFLICT(ip_hash,bucket) DO UPDATE SET count=MIN(count+1,121) RETURNING count').bind(hash,'analytics:'+hour,(hour+1)*3600000).first();
+  if(rate.count>120)return json(bad('rate_limited'),429,cors,{'Retry-After':'3600'});
+  await env.DB.prepare('INSERT INTO analytics_daily(day,park_id,event,count) VALUES (?,?,?,1) ON CONFLICT(day,park_id,event) DO UPDATE SET count=count+1').bind(analyticsDay(now),parkId,body.event).run();
+  return json({ok:true},202,cors);
+}
+async function analyticsReport(env,requestedDays) {
+  const days=[7,30,90].includes(Number(requestedDays))?Number(requestedDays):30;
+  const from=analyticsDay(Date.now()-(days-1)*86400000),through=analyticsDay();
+  const totals="SUM(CASE WHEN event='park_open' THEN count ELSE 0 END) AS opens,SUM(CASE WHEN event='directions_click' THEN count ELSE 0 END) AS directions";
+  const results=await env.DB.batch([
+    env.DB.prepare(`SELECT ${totals} FROM analytics_daily WHERE day BETWEEN ? AND ?`).bind(from,through),
+    env.DB.prepare(`SELECT park_id AS parkId,${totals} FROM analytics_daily WHERE day BETWEEN ? AND ? GROUP BY park_id ORDER BY opens DESC,directions DESC,park_id LIMIT 1000`).bind(from,through),
+    env.DB.prepare(`SELECT day,${totals} FROM analytics_daily WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day`).bind(from,through),
+  ]);
+  const total=results[0].results[0];
+  return {ok:true,days,from,through,timeZone:'Asia/Riyadh',totals:{opens:total.opens||0,directions:total.directions||0},parks:results[1].results,daily:results[2].results};
+}
 
 async function createSubmission(request, env, verifyVisitor) {
   const body = await readJson(request);

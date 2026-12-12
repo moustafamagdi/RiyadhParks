@@ -21,6 +21,7 @@ const out=resolve(root,'dist');
 await rm(out,{recursive:true,force:true});await mkdir(out);
 await writeFile(resolve(out,'index.html'),html);
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
+await copyFile(resolve(root,'site/analytics.js'),resolve(out,'analytics.js'));
 await copyFile(resolve(root,'site/privacy.html'),resolve(out,'privacy.html'));
 for(const file of ['ui.js','ui.css','locale-en.js','maps.js']) await copyFile(resolve(root,'admin',file),resolve(out,file));
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n');

@@ -538,7 +538,7 @@
             <div class="flex flex-wrap gap-1 pt-0.5">${tags}</div>
             ${park.visitorRating ? `<div class="text-xs text-teal-700">تقييمات زوار الدليل: ★ ${Number(park.visitorRating.avg)} (${Number(park.visitorRating.count)}) <button type="button" data-rp-action="read" data-park-id="${rpEscape(park.id)}">قراءة</button></div>` : ''}
             <div class="flex gap-1.5 mt-2">
-              <a href="${rpMapUrl(park)}" target="_blank" rel="noopener noreferrer" style="color:#ffffff !important;" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold py-1.5 px-2 rounded-lg shadow-sm">خرائط جوجل</a>
+              <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" target="_blank" rel="noopener noreferrer" style="color:#ffffff !important;" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold py-1.5 px-2 rounded-lg shadow-sm">خرائط جوجل</a>
               <button type="button" data-rp-action="correction" data-park-id="${rpEscape(park.id)}" class="text-[11px] font-semibold text-slate-500 hover:text-emerald-700 border border-slate-200 hover:border-emerald-300 px-2 rounded-lg bg-white">اقترح تعديل</button>
             </div>
             <button type="button" class="text-xs font-bold text-teal-700" data-rp-action="review" data-park-id="${rpEscape(park.id)}">قيّم الحديقة</button>
@@ -550,6 +550,7 @@
     function selectPark(parkId) {
       const park = state.parks.find(p => p.id === parkId);
       if (!park) return;
+      window.RPAnalytics?.track('park_open',parkId);
       pendingLocationFit = false;
       const wasHidden = !mapVisible();
       if (wasHidden) setMobileView('map', { refresh: false });
@@ -630,6 +631,7 @@
         marker.bindPopup(buildPopupHtml(park, isNearest));
 
         marker.on('click', () => {
+          window.RPAnalytics?.track('park_open',park.id);
           state.selectedParkId = park.id;
           renderListOnly();
         });
@@ -714,7 +716,7 @@
 
           <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
             <button type="button" class="park-map-btn text-[11px] font-semibold text-emerald-700 py-1">عرض على الخريطة</button>
-            <a href="${rpMapUrl(park)}" target="_blank" rel="noopener noreferrer" class="park-dir-link inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700">
+            <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" target="_blank" rel="noopener noreferrer" class="park-dir-link inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700">
               <i data-lucide="external-link" class="w-3 h-3"></i>
               <span>خرائط جوجل</span>
             </a>
@@ -781,7 +783,8 @@
         document.getElementById('nearestName').textContent = localizedNearest.name;
         document.getElementById('nearestMeta').textContent =
           `${localizedNearest.district} • المسافة ${currentNearest.distance.toFixed(2)} كم • ${localizedNearest.feeText}`;
-        document.getElementById('nearestDirectionsLink').href = currentNearest.mapUrl;
+        document.getElementById('nearestDirectionsLink').href = rpMapUrl(currentNearest).replaceAll('&amp;','&');
+        document.getElementById('nearestDirectionsLink').dataset.analyticsPark=currentNearest.id;
       } else {
         banner.classList.add('hidden');
       }
@@ -1166,6 +1169,7 @@
   </script>
   <script>window.addEventListener('rplanguagechange',()=>{populateDistrictSelect();renderAll();}); window.RPUI?.registerParks(state.parks);</script>
   <script>window.RP_API_BASE = ""; window.RP_SITE_KEY = ""; window.RP_PRIVACY_URL = "";</script>
+  <script src="analytics.js"></script>
   <script src="community.js"></script>
 </body>
 </html>

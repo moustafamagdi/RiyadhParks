@@ -24,4 +24,5 @@ export async function cleanup(event,env) {
     env.DB.prepare("DELETE FROM submissions WHERE id IN (SELECT id FROM submissions WHERE status='rejected' AND decided_at<=? LIMIT 250)").bind(limit(7)),
     env.DB.prepare('UPDATE admin_revision SET rev=rev+1 WHERE id=1 AND changes()>0'),
   ]);
+  await env.DB.prepare('DELETE FROM analytics_daily WHERE day < ?').bind(new Date(now+3*3600000-89*86400000).toISOString().slice(0,10)).run();
 }

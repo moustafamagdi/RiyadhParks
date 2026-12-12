@@ -95,7 +95,9 @@
 
   function clearChallenge() { if (widget !== null) window.turnstile?.remove(widget); widget = null; challenge = ''; }
   let lastFocus;
+  let disposeLocationPicker = () => {};
   function showTab(key) {
+    disposeLocationPicker();
     clearChallenge();
     tabsBar.querySelectorAll('.rp-tab').forEach(b => {
       const on = b.dataset.tab === key;
@@ -106,6 +108,7 @@
     if (key === 'correction') bodyEl.appendChild(correctionForm());
     else if (key==='new_park') bodyEl.appendChild(newParkForm());
     else bodyEl.appendChild(reviewForm());
+    bodyEl.querySelector('form')?._mountLocationPicker?.();
     if (window.lucide) lucide.createIcons();
     mountChallenge();
   }
@@ -120,6 +123,7 @@
     document.getElementById('rpClose').focus();
   }
   function closeModal() {
+    disposeLocationPicker();
     clearChallenge();
     modal.classList.add('hidden');
     for (const child of document.body.children) if (child !== modal && ['HEADER','MAIN'].includes(child.tagName)) child.inert=false;
@@ -294,16 +298,59 @@
     const district = textIn('الحي'); name.required=true; name.maxLength=80; district.required=true; district.maxLength=60;
     const region = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
     for (const r of REGIONS) { const o = el('option', '', r); o.value = r; region.appendChild(o); }
-    const lat = textIn('24.7', 'number'); lat.step = 'any'; lat.dir = 'ltr'; lat.required = true;
-    const lng = textIn('46.7', 'number'); lng.step = 'any'; lng.dir = 'ltr'; lng.required = true;
+    let location = null;
     form.appendChild(field('اسم الحديقة', name));
     form.appendChild(field('الحي', district));
     form.appendChild(field('المنطقة', region));
-    const coordRow = el('div', 'grid grid-cols-2 gap-2');
-    coordRow.appendChild(field('خط العرض', lat));
-    coordRow.appendChild(field('خط الطول', lng));
-    form.appendChild(coordRow);
-    form.appendChild(el('p', 'text-[10px] text-slate-500', 'اكتب إحداثيات الحديقة كما تظهر في تطبيق الخرائط.'));
+    form.appendChild(el('p', 'text-xs font-bold text-slate-600', 'مكان الحديقة على الخريطة'));
+    form.appendChild(el('p', 'text-xs text-slate-500', 'كبّر الخريطة واضغط على مكان الحديقة لوضع الدبوس. يمكنك سحب الدبوس لتعديل مكانه.'));
+    const mapBox = el('div', 'rounded-xl border border-slate-300');
+    mapBox.style.cssText = 'height:260px;position:relative;z-index:0;direction:ltr';
+    mapBox.setAttribute('role', 'region');
+    mapBox.setAttribute('aria-label', 'خريطة اختيار مكان الحديقة');
+    form.appendChild(mapBox);
+    const pickCenter = el('button', 'w-full border border-emerald-600 text-emerald-700 rounded-lg px-3 py-2 text-xs font-bold', 'وضع الدبوس في منتصف الخريطة');
+    pickCenter.type = 'button';
+    form.appendChild(pickCenter);
+    const locationStatus = el('p', 'text-xs text-slate-600', 'لم يتم تحديد مكان الحديقة بعد.');
+    locationStatus.setAttribute('role', 'status');
+    locationStatus.setAttribute('aria-live', 'polite');
+    form.appendChild(locationStatus);
+    form._mountLocationPicker = () => {
+      let picker = null, marker = null;
+      const frame = requestAnimationFrame(() => {
+        if (!mapBox.isConnected || modal.classList.contains('hidden')) return;
+        if (!window.L) {
+          locationStatus.textContent = 'تعذر تحميل الخريطة. أعد تحميل الصفحة وحاول مرة أخرى.';
+          pickCenter.disabled = true;
+          return;
+        }
+        picker = L.map(mapBox, {center:[24.695,46.695],zoom:12,scrollWheelZoom:false,maxBounds:[[23.9,46.0],[25.3,47.6]],maxBoundsViscosity:1});
+        L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {attribution:'Tiles &copy; Esri',maxZoom:19}).addTo(picker);
+        const select = latlng => {
+          if (latlng.lat < 23.9 || latlng.lat > 25.3 || latlng.lng < 46 || latlng.lng > 47.6) {
+            locationStatus.textContent = 'اختر مكان الحديقة داخل نطاق الرياض.';
+            if (marker && location) marker.setLatLng(location);
+            return;
+          }
+          location = {lat:Number(latlng.lat.toFixed(6)),lng:Number(latlng.lng.toFixed(6))};
+          if (!marker) {
+            marker = L.marker(location, {draggable:true,title:'مكان الحديقة المختار — اسحب لتغييره',alt:'دبوس مكان الحديقة'}).addTo(picker);
+            marker.on('dragend', () => select(marker.getLatLng()));
+          } else marker.setLatLng(location);
+          locationStatus.textContent = 'تم تحديد مكان الحديقة. يمكنك نقل الدبوس بالضغط على مكان آخر أو سحبه.';
+        };
+        picker.on('click', e => select(e.latlng));
+        pickCenter.onclick = () => select(picker.getCenter());
+        picker.invalidateSize();
+      });
+      disposeLocationPicker = () => {
+        cancelAnimationFrame(frame);
+        picker?.remove();
+        pickCenter.onclick = null;
+        disposeLocationPicker = () => {};
+      };
+    };
 
     const hp = honeypot();
     form.appendChild(hp.wrap);
@@ -313,11 +360,16 @@
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!location) {
+        locationStatus.textContent = 'اختر مكان الحديقة على الخريطة قبل الإرسال.';
+        pickCenter.focus();
+        return;
+      }
       submit({
         type: 'new_park',
         park: {
           name: name.value, district: district.value, region: region.value,
-          lat: Number(lat.value), lng: Number(lng.value),
+          lat: location.lat, lng: location.lng,
         },
         website: hp.input.value,
       }, btn, form);

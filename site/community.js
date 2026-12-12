@@ -312,17 +312,22 @@
     const pickCenter = el('button', 'w-full border border-emerald-600 text-emerald-700 rounded-lg px-3 py-2 text-xs font-bold', 'وضع الدبوس في منتصف الخريطة');
     pickCenter.type = 'button';
     form.appendChild(pickCenter);
+    const locateHere = el('button', 'w-full border border-emerald-600 text-emerald-700 rounded-lg px-3 py-2 text-xs font-bold', 'استخدم موقعي الحالي');
+    locateHere.type = 'button';
+    form.appendChild(locateHere);
+    form.appendChild(el('p', 'text-xs text-slate-500', 'لو أنت في الحديقة أو جنبها، استخدم موقعك ثم حرّك الدبوس إلى مكان الحديقة بالضبط.'));
     const locationStatus = el('p', 'text-xs text-slate-600', 'لم يتم تحديد مكان الحديقة بعد.');
     locationStatus.setAttribute('role', 'status');
     locationStatus.setAttribute('aria-live', 'polite');
     form.appendChild(locationStatus);
     form._mountLocationPicker = () => {
-      let picker = null, marker = null;
+      let picker = null, marker = null, active = true;
       const frame = requestAnimationFrame(() => {
         if (!mapBox.isConnected || modal.classList.contains('hidden')) return;
         if (!window.L) {
           locationStatus.textContent = 'تعذر تحميل الخريطة. أعد تحميل الصفحة وحاول مرة أخرى.';
           pickCenter.disabled = true;
+          locateHere.disabled = true;
           return;
         }
         picker = L.map(mapBox, {center:[24.695,46.695],zoom:12,scrollWheelZoom:false,maxBounds:[[23.9,46.0],[25.3,47.6]],maxBoundsViscosity:1});
@@ -331,7 +336,7 @@
           if (latlng.lat < 23.9 || latlng.lat > 25.3 || latlng.lng < 46 || latlng.lng > 47.6) {
             locationStatus.textContent = 'اختر مكان الحديقة داخل نطاق الرياض.';
             if (marker && location) marker.setLatLng(location);
-            return;
+            return false;
           }
           location = {lat:Number(latlng.lat.toFixed(6)),lng:Number(latlng.lng.toFixed(6))};
           if (!marker) {
@@ -339,15 +344,36 @@
             marker.on('dragend', () => select(marker.getLatLng()));
           } else marker.setLatLng(location);
           locationStatus.textContent = 'تم تحديد مكان الحديقة. يمكنك نقل الدبوس بالضغط على مكان آخر أو سحبه.';
+          return true;
         };
         picker.on('click', e => select(e.latlng));
         pickCenter.onclick = () => select(picker.getCenter());
+        locateHere.onclick = () => {
+          if (!navigator.geolocation) { locationStatus.textContent = 'تحديد الموقع غير متاح في هذا المتصفح. اختر المكان على الخريطة.'; return; }
+          locateHere.disabled = true;
+          locationStatus.textContent = 'جاري تحديد موقعك. وافق على إذن الموقع في المتصفح.';
+          navigator.geolocation.getCurrentPosition(position => {
+            if (!active) return;
+            locateHere.disabled = false;
+            const point = {lat:position.coords.latitude,lng:position.coords.longitude};
+            if (select(point)) {
+              picker.setView(point, 17);
+              locationStatus.textContent = `تم وضع الدبوس عند موقعك (دقة تقريبية ${Math.round(position.coords.accuracy)} متر). راجع مكان الحديقة وحرّك الدبوس إذا لزم.`;
+            }
+          }, error => {
+            if (!active) return;
+            locateHere.disabled = false;
+            locationStatus.textContent = error.code === 1 ? 'لم يتم السماح بالموقع. يمكنك السماح به من المتصفح أو اختيار المكان على الخريطة.' : 'تعذر تحديد موقعك حاليًا. حاول مرة أخرى أو اختر المكان على الخريطة.';
+          }, {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+        };
         picker.invalidateSize();
       });
       disposeLocationPicker = () => {
         cancelAnimationFrame(frame);
+        active = false;
         picker?.remove();
         pickCenter.onclick = null;
+        locateHere.onclick = null;
         disposeLocationPicker = () => {};
       };
     };

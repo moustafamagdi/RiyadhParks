@@ -60,12 +60,14 @@ async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) {
       if (!(await admin())) return deny({});
       if (!env.ASSETS) return json({ok:false,error:'unavailable'}, 503);
       const assets = new Map([['/admin','/index.html'],['/admin/index.html','/index.html'],['/admin/parks-base.json','/parks-base.json'],['/admin/dashboard.js','/dashboard.js'],['/admin/style.css','/style.css'],['/admin/icons.js','/icons.js']]);
+      assets.set('/admin/location-picker.js','/location-picker.js');
+      for (const file of ['leaflet.js','leaflet.css','images/marker-icon.png','images/marker-icon-2x.png','images/marker-shadow.png','images/layers.png','images/layers-2x.png']) assets.set('/admin/vendor/leaflet/'+file,'/vendor/leaflet/'+file);
       const target = assets.get(path);
       if (!target || request.method !== 'GET') return json({ok:false,error:'not_found'},404);
       const asset = await env.ASSETS.fetch(new Request(new URL(target, url)));
       const h = new Headers(asset.headers);
       h.set('Cache-Control','no-store'); h.set('X-Content-Type-Options','nosniff'); h.set('Referrer-Policy','no-referrer');
-      h.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+      h.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://services.arcgisonline.com; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
       return new Response(asset.body,{ status: asset.status, headers:h });
     }
     if (path === '/api/public/overlay' && request.method === 'GET') {
@@ -264,6 +266,7 @@ async function decideSubmission(request, env, id, actor) {
   const rec = await env.DB.prepare('SELECT * FROM submissions WHERE id = ?').bind(id).first();
   if (!rec || !(['correction','new_park'].includes(rec.type) || (env.COMMUNITY_MODE==='complete' && rec.type==='review'))) return { ok: false, error: 'not_found' };
   if (rec.status !== 'pending') return bad('already_decided');
+  if (body.location !== undefined && (body.decision !== 'approve' || rec.type !== 'new_park' || !body.location || typeof body.location !== 'object' || Array.isArray(body.location) || Object.keys(body.location).some(k => !['lat','lng'].includes(k)) || !['lat','lng'].every(k => validateField(k,body.location[k]).ok))) return bad('bad_location');
 
   if (body.decision === 'reject') {
     const now = new Date().toISOString();
@@ -300,7 +303,7 @@ async function decideSubmission(request, env, id, actor) {
     target = rec.park_id;
     beforeJson = JSON.stringify(before); afterJson = JSON.stringify(after);
   } else if (rec.type === 'new_park') {
-    const draft = payload.park;
+    const draft = { ...payload.park, ...(body.location || {}) };
     const park = {};
     for (const [k, v] of Object.entries(draft)) {
       if (!EDITABLE_FIELDS.includes(k)) continue;

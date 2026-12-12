@@ -112,6 +112,7 @@ async function loadQueue() {
 }
 
 function renderSubmission(sub) {
+  let approvedLocation;
   const card = el('article', 'bg-white border border-slate-200 rounded-xl p-4 space-y-3');
   const head = el('div', 'flex flex-wrap items-center justify-between gap-2');
   const titleWrap = el('div', 'flex items-center gap-2 flex-wrap');
@@ -143,6 +144,7 @@ function renderSubmission(sub) {
       grid.appendChild(cell);
     }
     card.appendChild(grid);
+    card.appendChild(adminLocationPicker(sub.park, point => { approvedLocation = point; }));
   } else {
     const rev = el('div', 'bg-slate-50 rounded-lg px-3 py-2.5 space-y-1');
     const rhead = el('div', 'flex items-center gap-2 text-xs');
@@ -157,7 +159,7 @@ function renderSubmission(sub) {
   const approveBtn = el('button', 'inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition');
   approveBtn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i><span>موافقة ونشر</span>';
   const shownVersion = overlay.version;
-  approveBtn.addEventListener('click', () => { if (confirm('نشر هذه المشاركة الآن؟')) decide(sub.id,'approve',approveBtn,shownVersion); });
+  approveBtn.addEventListener('click', () => { if (confirm('نشر هذه المشاركة الآن؟')) decide(sub.id,'approve',approveBtn,shownVersion,approvedLocation); });
   const rejectBtn = el('button', 'inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-3.5 py-2 rounded-lg transition');
   rejectBtn.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i><span>رفض</span>';
   rejectBtn.addEventListener('click', () => decide(sub.id,'reject',rejectBtn,shownVersion));
@@ -167,10 +169,10 @@ function renderSubmission(sub) {
   return card;
 }
 
-async function decide(id, decision, btn, version) {
+async function decide(id, decision, btn, version, location) {
   btn.disabled = true;
   try {
-    await api(`/api/admin/submissions/${id}/decision`, { method: 'POST', body: JSON.stringify({ decision, version }) });
+    await api(`/api/admin/submissions/${id}/decision`, { method: 'POST', body: JSON.stringify({ decision, version, location }) });
     toast(decision === 'approve' ? 'تمت الموافقة ونُشر التغيير في نموذج البيانات' : 'تم الرفض');
     await refreshAll();
   } catch (e) {
@@ -282,8 +284,9 @@ function openEditor(id) {
   form.appendChild(textField('name'));
   form.appendChild(textField('district'));
   form.appendChild(regionField());
-  form.appendChild(textField('lat', 'number'));
-  form.appendChild(textField('lng', 'number'));
+  form.appendChild(adminLocationPicker(eff, point => {
+    for (const key of ['lat','lng']) { if (point[key] !== base[key]) edited[key] = point[key]; else delete edited[key]; }
+  }));
   form.appendChild(boolField('hours24'));
   form.appendChild(textField('hoursText'));
   form.appendChild(boolField('isFree'));

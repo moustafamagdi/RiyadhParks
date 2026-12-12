@@ -716,6 +716,7 @@
 
           <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
             <button type="button" class="park-map-btn text-[11px] font-semibold text-emerald-700 py-1">عرض على الخريطة</button>
+            ${window.RP_SEO_IDS?.has(park.id)?`<a class="park-detail-link text-[11px] font-semibold text-emerald-700 py-1" href="${window.RPUI?.language==='en'?'/en':''}/parks/${encodeURIComponent(park.id)}/">${window.RPUI?.language==='en'?'Park details':'تفاصيل الحديقة'}</a>`:''}
             <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" target="_blank" rel="noopener noreferrer" class="park-dir-link inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700">
               <i data-lucide="external-link" class="w-3 h-3"></i>
               <span>خرائط جوجل</span>
@@ -724,7 +725,7 @@
         `;
 
         card.addEventListener('click', (e) => {
-          if (e.target.closest('.park-dir-link')) return;
+          if (e.target.closest('.park-dir-link,.park-detail-link')) return;
           selectPark(park.id);
         });
 
@@ -1167,7 +1168,9 @@
     setMobileView(state.mobileView);
     syncAllRiyadhParksFromOsm();
   </script>
-  <script>window.addEventListener('rplanguagechange',()=>{populateDistrictSelect();renderAll();}); window.RPUI?.registerParks(state.parks);</script>
+  <script>window.addEventListener('rplanguagechange',()=>{populateDistrictSelect();renderAll();}); window.RPUI?.registerParks(state.parks);
+  let linkedParkOpened=false; window.rpOpenLinkedPark=()=>{const id=new URLSearchParams(location.search).get('park');if(!linkedParkOpened&&id&&state.parks.some(p=>p.id===id)){linkedParkOpened=true;selectPark(id);}};
+  document.addEventListener('DOMContentLoaded',()=>window.rpOpenLinkedPark());</script>
   <script>window.RP_API_BASE = ""; window.RP_SITE_KEY = ""; window.RP_PRIVACY_URL = "";</script>
   <script src="analytics.js"></script>
   <script src="community.js"></script>

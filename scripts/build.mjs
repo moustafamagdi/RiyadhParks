@@ -2,6 +2,7 @@ import {readFile,writeFile,mkdir,rm,copyFile} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import './sync-locales.mjs';
+import {buildSeo} from './seo.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const api=process.env.RP_API_BASE||'';
 const key=process.env.RP_SITE_KEY||'';
@@ -16,16 +17,27 @@ const marker='window.RP_API_BASE = ""; window.RP_SITE_KEY = ""; window.RP_PRIVAC
 if(html.split(marker).length!==2) throw Error('Expected exactly one visitor configuration marker.');
 const js=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 html=html.replace(marker,`window.RP_API_BASE = ${js(api)}; window.RP_SITE_KEY = ${js(enabled?key:'')}; window.RP_PRIVACY_URL = ${js(enabled?privacy:'')};`);
-const canonicalHead=path=>`<link rel="canonical" href="https://riyadhparks.com${path}"><script>if(['riyadhparks.pages.dev','www.riyadhparks.com'].includes(location.hostname))location.replace('https://riyadhparks.com'+location.pathname+location.search+location.hash);</script>`;
+const canonicalHead=path=>`<link rel="canonical" href="https://riyadhparks.com${path}">`;
 html=html.replace('</head>',canonicalHead('/')+'</head>');
-html=html.replace('</body>','<footer style="text-align:center;padding:16px"><a href="/privacy.html">إشعار الخصوصية والتواصل</a></footer></body>');
+html=html.replace('</head>','<meta name="description" content="دليل حدائق الرياض: ابحث حسب الحي والمرافق، واستكشف الحدائق على الخريطة واعثر على حديقة قريبة ومعلومات الزيارة والاتجاهات."><meta property="og:title" content="دليل حدائق الرياض"><meta property="og:description" content="اكتشف حدائق الرياض حسب الحي والمرافق مع خريطة تفاعلية واتجاهات الزيارة."><meta property="og:url" content="https://riyadhparks.com/"><meta property="og:type" content="website"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"دليل حدائق الرياض","alternateName":"Riyadh Parks Guide","url":"https://riyadhparks.com/","inLanguage":["ar","en"]}</script></head>');
+html=html.replace('</body>','<footer style="text-align:center;padding:16px"><a href="/parks/">دليل الحدائق حسب الحي</a> · <a href="/en/parks/" lang="en">Park directory in English</a> · <a href="/privacy.html">إشعار الخصوصية والتواصل</a></footer></body>');
 const out=resolve(root,'dist');
 await rm(out,{recursive:true,force:true});await mkdir(out);
-await writeFile(resolve(out,'index.html'),html);
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
 await copyFile(resolve(root,'site/analytics.js'),resolve(out,'analytics.js'));
 const privacyHtml=await readFile(resolve(root,'site/privacy.html'),'utf8');
 await writeFile(resolve(out,'privacy.html'),privacyHtml.replace('</head>',canonicalHead('/privacy.html')+'</head>'));
 for(const file of ['ui.js','ui.css','locale-en.js','maps.js']) await copyFile(resolve(root,'admin',file),resolve(out,file));
+for(const file of ['seo.js','seo.css'])await copyFile(resolve(root,'site',file),resolve(out,file));
+let overlay={};
+if(process.env.RP_SEO_OVERLAY==='true') {
+  if(!api)throw Error('SEO overlay requires RP_API_BASE.');
+  const response=await fetch(api+'/api/public/overlay',{signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw Error('Cannot publish stale SEO catalogue: public overlay HTTP '+response.status);
+  overlay=await response.json();if(overlay.ok!==true||!overlay.overrides||!Array.isArray(overlay.addedParks))throw Error('Invalid public SEO overlay.');
+}
+const {parks:seoParks}=await buildSeo({root,out,api,overlay});
+html=html.replace('</head>',`<script>window.RP_SEO_IDS=new Set(${js(seoParks.map(p=>p.id))});</script></head>`);
+await writeFile(resolve(out,'index.html'),html);
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n');
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);

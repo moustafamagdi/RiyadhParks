@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,readFile,copyFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createServer} from 'node:http';
+import {chromium} from 'playwright-core';
+import {buildSeo,mergeCatalog} from '../scripts/seo.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url)),out=await mkdtemp(resolve(tmpdir(),'riyadhparks-seo-'));
+const id='al-fairouz-awali',malicious='</script><script>window.injected=true</script>';
+const fixture={ok:true,version:27,overrides:{[id]:{surface:'rubber',lat:24.6,lng:46.6}},addedParks:[{id:'approved-new',name:malicious,nameEn:malicious,district:'حي العوالي',lat:24.61,lng:46.61,description:malicious,descriptionEn:malicious}]};
+const base=JSON.parse(await readFile(resolve(root,'admin/parks-base.json'),'utf8'));
+assert.equal(mergeCatalog(base,{addedParks:[{id:'../../bad',name:'bad',lat:24,lng:46}]}).length,base.length);
+let server,browser;
+try {
+  const result=await buildSeo({root,out,api:'',overlay:fixture});
+  assert.equal(result.parks.length,base.length+1);
+  const sitemap=await readFile(resolve(out,'sitemap.xml'),'utf8');
+  const urls=[...sitemap.matchAll(/<loc>https:\/\/riyadhparks\.com([^<]*)<\/loc>/g)].map(m=>m[1]);
+  assert.equal(urls.length,(base.length+1)*2+3);assert.equal(new Set(urls).size,urls.length);
+  for(const path of result.urls){const html=await readFile(resolve(out,path.slice(1),'index.html'),'utf8');assert.ok(html.includes(`rel="canonical" href="https://riyadhparks.com${path}"`));assert.ok(html.includes('hreflang="ar"'));assert.ok(html.includes('hreflang="en"'));assert.match(html,/<h1>.+?<\/h1>/);}
+  const ar=await readFile(resolve(out,'parks',id,'index.html'),'utf8');
+  const en=await readFile(resolve(out,'en/parks',id,'index.html'),'utf8');
+  assert.ok(ar.includes('أرضية ألعاب ترتان'));assert.ok(en.includes('Rubber playground'));
+  const ld=JSON.parse(en.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);assert.equal(ld.geo.latitude,24.6);assert.equal(ld['@type'],'Park');assert.ok(!('aggregateRating' in ld));
+  const unsafe=await readFile(resolve(out,'parks/approved-new/index.html'),'utf8');assert.ok(!unsafe.includes(malicious));assert.ok(unsafe.includes('\\u003c/script>'));
+  for(const f of ['seo.js','seo.css','analytics.js'])await copyFile(resolve(root,'site',f),resolve(out,f));
+  server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;const file=resolve(out,'.'+path+(path.endsWith('/')?'index.html':''));if(!file.startsWith(out)){res.writeHead(404).end();return;}const bytes=await readFile(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8');res.end(bytes);}catch{res.writeHead(404).end();}});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  const staticPage=await browser.newPage({javaScriptEnabled:false});await staticPage.goto(origin+'/parks/'+id+'/');assert.ok((await staticPage.locator('h1').innerText()).includes('الفيروز'));await staticPage.getByRole('link',{name:'English',exact:true}).click();assert.equal(await staticPage.locator('html').getAttribute('lang'),'en');assert.equal(await staticPage.locator('h1').innerText(),'Al Fairouz Park');
+  await staticPage.goto(origin+'/parks/approved-new/');assert.equal(await staticPage.locator('h1').innerText(),malicious);
+  const page=await browser.newPage({viewport:{width:390,height:844}});await page.goto(origin+'/en/parks/'+id+'/');await page.getByRole('button').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  console.log('SEO: all bilingual pages and canonical/hreflang URLs, approved overlay, safe structured data, no-JS content, language navigation, mobile layout and saved theme passed.');
+} finally {await browser?.close();if(server)await new Promise(r=>server.close(r));await rm(out,{recursive:true,force:true});}

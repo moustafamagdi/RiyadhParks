@@ -51,6 +51,7 @@
     }
     window.RPUI?.registerParks(state.parks);
     if (typeof renderAll === 'function') { populateDistrictSelect(); renderAll(); }
+    window.rpOpenLinkedPark?.();
   }
 
   /* ---------------- modal ---------------- */

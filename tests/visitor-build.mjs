@@ -41,10 +41,18 @@ try {
   assert.ok(Math.abs(after-before)<10,`Deferred initialization moved the park list by ${after-before}px`);
   const shifts=await cold.evaluate(()=>window.testShifts);assert.ok(shifts.reduce((a,b)=>a+b.value,0)<0.1,'Cold-load layout must remain stable: '+JSON.stringify(shifts));await cold.close();
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(15000);
-  const errors=[],externalCode=[],tiles=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(['script','stylesheet'].includes(r.resourceType())&&!r.url().startsWith(origin)&&!r.url().includes('challenges.cloudflare.com'))externalCode.push(r.url());if(r.url().includes('arcgisonline.com'))tiles.push(r.url());});
+  const errors=[],externalCode=[],tiles=[],osm=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(['script','stylesheet'].includes(r.resourceType())&&!r.url().startsWith(origin)&&!r.url().includes('challenges.cloudflare.com'))externalCode.push(r.url());if(r.url().includes('arcgisonline.com'))tiles.push(r.url());if(r.url().includes('overpass'))osm.push(r.url());});
   await page.route('https://challenges.cloudflare.com/**',r=>r.fulfill({contentType:'text/javascript',body:"window.turnstile={render(n,o){n.textContent='Local test challenge';o.callback('local-synthetic-challenge');return 0},remove(){},reset(){}}"}));
   await page.route(/arcgisonline\.com|overpass|openstreetmap\.org/,r=>r.abort());
   await page.goto(origin);await page.locator('#parksList article').first().waitFor();
+  assert.equal(osm.length,0,'Opening the catalogue must not depend on the optional OSM service');
+  assert.equal(await page.locator('#parksList h3').count(),0);assert.ok(await page.locator('#parksList h2').count());
+  const labels=await page.locator('#parksList .park-detail-link').evaluateAll(links=>links.map(l=>l.getAttribute('aria-label')));
+  assert.ok(labels.every(Boolean));assert.equal(new Set(labels).size,labels.length,'Park detail links need a distinct accessible purpose');
+  const ratingContrast=await page.locator('#parksList .rp-park-rating').first().evaluate(el=>{
+    const luminance=css=>{const rgb=css.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;});return rgb[0]*0.2126+rgb[1]*0.7152+rgb[2]*0.0722;};
+    const a=luminance(getComputedStyle(el).color),b=luminance(getComputedStyle(el.closest('article')).backgroundColor);return (Math.max(a,b)+0.05)/(Math.min(a,b)+0.05);
+  });assert.ok(ratingContrast>=4.5,'Small rating text must have at least 4.5:1 contrast');
   assert.equal(await page.locator('#mapPanel').isVisible(),false);assert.equal(tiles.length,0,'A hidden mobile map must not request basemap tiles');
   assert.ok(await page.locator('svg.lucide').count());
   assert.equal(await page.evaluate(()=>{const first=document.querySelector('svg.lucide');lucide.createIcons();return first===document.querySelector('svg.lucide');}),true,'Icon refresh must preserve existing SVGs');
@@ -61,5 +69,5 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.goto(origin+'/?park=al-fairouz-awali&lang=en');await page.locator('.leaflet-popup-content').getByRole('heading',{name:'Al Fairouz Park',exact:true}).last().waitFor();
   assert.deepEqual(errors,[]);assert.deepEqual(externalCode,[]);
-  console.log('Production visitor build: local deferred assets, compiled styles, stable SVGs, lazy mobile basemap, map deep links, bilingual search, themes and contribution pin picker passed.');
+  console.log('Production visitor build: deferred assets, stable layout, rating contrast, heading hierarchy, distinct link labels, optional OSM discovery, map deep links, languages, themes and contribution pin picker passed.');
 } finally {await browser?.close();await new Promise(r=>server.close(r));await demo.close();}

@@ -1,6 +1,7 @@
 import {readFile,writeFile,mkdir,rm,copyFile} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import './sync-locales.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const api=process.env.RP_API_BASE||'';
 const key=process.env.RP_SITE_KEY||'';
@@ -21,5 +22,6 @@ await rm(out,{recursive:true,force:true});await mkdir(out);
 await writeFile(resolve(out,'index.html'),html);
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
 await copyFile(resolve(root,'site/privacy.html'),resolve(out,'privacy.html'));
+for(const file of ['ui.js','ui.css','locale-en.js']) await copyFile(resolve(root,'admin',file),resolve(out,file));
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n');
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);

@@ -49,6 +49,7 @@
         ...np,visitorRating:ov.visitorRatings?.[np.id]||null,
       });
     }
+    window.RPUI?.registerParks(state.parks);
     if (typeof renderAll === 'function') { populateDistrictSelect(); renderAll(); }
   }
 
@@ -192,7 +193,7 @@
       });
       await widgetLoader;
       if (!slot.isConnected || modal.classList.contains('hidden')) return;
-      widget = window.turnstile.render(slot, {sitekey:TURNSTILE,size:'flexible',action:'park_submission',callback:token=>{challenge=token;},'expired-callback':()=>{challenge='';},'error-callback':()=>{challenge='';}});
+      widget = window.turnstile.render(slot, {sitekey:TURNSTILE,size:'flexible',theme:window.RPUI?.theme||'auto',language:window.RPUI?.language||'ar',action:'park_submission',callback:token=>{challenge=token;},'expired-callback':()=>{challenge='';},'error-callback':()=>{challenge='';}});
     } catch { if (slot.isConnected) slot.textContent='تعذر تحميل التحقق. أعد تحميل الصفحة وحاول مرة أخرى.'; }
   }
   async function submit(payload, btn, form) {
@@ -453,7 +454,8 @@
       const data = await res.json(); if (!res.ok || !Array.isArray(data.reviews)) throw new Error();
       for (const r of data.reviews) {
         const row = el('article','bg-slate-50 rounded-xl px-3 py-2 text-sm break-words');
-        row.append(el('strong','text-teal-700',`${r.author} · ${r.rating}/5`),el('p','mt-1',r.text)); box.appendChild(row);
+        const original=el('p','mt-1',r.text);original.dataset.originalContent='';original.dir='auto';
+        row.append(el('strong','text-teal-700',`${r.author} · ${r.rating}/5`),el('span','block text-xs text-slate-500','تعليق الزائر (بلغته الأصلية)'),original); box.appendChild(row);
       }
     } catch { box.appendChild(el('p','text-sm','تعذر تحميل التقييمات الآن.')); }
   }
@@ -476,6 +478,7 @@
   });
   /* ---------------- boot ---------------- */
   buildModal();
+  for(const event of ['rpthemechange','rplanguagechange'])window.addEventListener(event,()=>{if(!modal.classList.contains('hidden')){clearChallenge();mountChallenge();}});
   window.RPCommunity = { openCorrection: (id) => openModal('correction', id), openAdd: () => openModal('new_park') };
   const headerBtn = document.getElementById('communityBtn');
   if (headerBtn) headerBtn.addEventListener('click', () => openModal('new_park'));

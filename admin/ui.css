@@ -1,0 +1,28 @@
+.rp-preferences{display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative;z-index:25}
+.rp-preferences button{font:600 12px system-ui,sans-serif;border:1px solid #94a3b8;border-radius:10px;background:#fff;color:#14532d;padding:9px 12px;cursor:pointer;min-height:38px}
+.rp-preferences button:focus-visible{outline:3px solid #10b981;outline-offset:2px}
+html[dir=ltr] .leaflet-popup-content{direction:ltr;text-align:left}
+html[dir=ltr] .text-right{text-align:left}
+html[dir=ltr] .text-left{text-align:right}
+html[data-theme=dark]{background:#0b1220;color:#e2e8f0}
+html[data-theme=dark] body{background:#0b1220!important;color:#e2e8f0!important}
+html[data-theme=dark] :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-slate-200,main,header){background-color:#172235!important}
+html[data-theme=dark] :is(.bg-emerald-50,.bg-blue-50,.bg-indigo-50,.bg-teal-50,.bg-amber-50,.bg-rose-50,.bg-red-50){background-color:#203247!important}
+html[data-theme=dark] :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600){color:#e2e8f0!important}
+html[data-theme=dark] :is(.text-slate-500,.text-slate-400){color:#b3c1d3!important}
+html[data-theme=dark] :is(.text-emerald-600,.text-emerald-700,.text-teal-700){color:#6ee7b7!important}
+html[data-theme=dark] :is(.text-blue-600,.text-blue-700,.text-indigo-700){color:#93c5fd!important}
+html[data-theme=dark] :is(.text-red-600,.text-red-700,.text-rose-600){color:#fda4af!important}
+html[data-theme=dark] :is(.border,.border-b,.border-t,[class*=border-slate],.divide-y>*){border-color:#42516a!important}
+html[data-theme=dark] :is(input,select,textarea){background:#101a2b!important;color:#f1f5f9!important;border-color:#52617a!important}
+html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#9eafc5!important}
+html[data-theme=dark] .rp-preferences button{background:#172235;color:#a7f3d0;border-color:#52617a}
+html[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) saturate(.65)}
+html[data-theme=dark] .leaflet-container{background:#101a2b}
+html[data-theme=dark] :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-control-zoom a,.leaflet-control-attribution){background:#172235!important;color:#e2e8f0!important}
+html[data-theme=dark] .leaflet-control-attribution a{color:#93c5fd}
+html[data-theme=dark] .diff-old{background:#4b2332;color:#fecdd3}
+html[data-theme=dark] .diff-new{background:#143c35;color:#a7f3d0}
+html[data-theme=dark] .scrollbar-thin::-webkit-scrollbar-track{background:#101a2b}
+html[data-theme=dark] .scrollbar-thin::-webkit-scrollbar-thumb{background:#52617a}
+@media(max-width:639px){.rp-preferences{width:100%;justify-content:flex-end}.rp-preferences button{flex:0 1 auto}}

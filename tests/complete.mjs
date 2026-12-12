@@ -41,3 +41,6 @@ assert.equal((await call(app,env,route,{method:'POST',body:{decision:'approve',l
 const approved=await call(app,env,route,{method:'POST',headers:adminHeaders,body:{decision:'approve',location:{lat:24.81,lng:46.71}}});assert.ok(approved.data.ok);
 const stored=JSON.parse(db.prepare('SELECT data FROM added_parks WHERE id=?').get(approved.data.target).data);assert.equal(stored.lat,24.81);assert.equal(stored.lng,46.71);
 console.log('Owner proposal pin: invalid/unauthorized adjustments rejected; valid location committed with approval.');
+for(const nameEn of [42,'x'.repeat(121)])assert.equal((await call(app,env,'/api/admin/parks/'+parkId,{method:'PUT',headers:adminHeaders,body:{fields:{nameEn}}})).data.error,'bad_english_text');
+assert.ok((await call(app,env,'/api/admin/parks/'+parkId,{method:'PUT',headers:adminHeaders,body:{fields:{nameEn:'King Abdullah Park',descriptionEn:'A public park in Riyadh.'}}})).data.ok);
+assert.equal(JSON.parse(db.prepare("SELECT value FROM overrides WHERE park_id=? AND field='nameEn'").get(parkId).value),'King Abdullah Park');

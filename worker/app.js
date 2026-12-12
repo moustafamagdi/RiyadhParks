@@ -19,7 +19,7 @@ const FEATURE_KEYS = ['walking','kids','cycling','sports','water','restrooms','p
 const SURFACES = ['sand', 'rubber'];
 // Fields a correction/admin edit may change. Legacy Google fields (rating, reviews,
 // liveReviews) are deliberately excluded: curated data never overwrites them.
-const EDITABLE_FIELDS = ['name','district','region','lat','lng','hours24','hoursText','isFree','feeText','familyFriendly','features','description','mapUrl','fenced','surface'];
+const EDITABLE_FIELDS = ['name','district','region','lat','lng','hours24','hoursText','isFree','feeText','familyFriendly','features','description','mapUrl','fenced','surface','nameEn','districtEn','descriptionEn','hoursTextEn','feeTextEn'];
 const RIYADH_BBOX = { latMin: 23.9, latMax: 25.3, lngMin: 46.0, lngMax: 47.6 };
 const MAX_BODY = 8192;
 const RL_HOUR = 5, RL_DAY = 20;
@@ -61,6 +61,7 @@ async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) {
       if (!env.ASSETS) return json({ok:false,error:'unavailable'}, 503);
       const assets = new Map([['/admin','/index.html'],['/admin/index.html','/index.html'],['/admin/parks-base.json','/parks-base.json'],['/admin/dashboard.js','/dashboard.js'],['/admin/style.css','/style.css'],['/admin/icons.js','/icons.js']]);
       assets.set('/admin/location-picker.js','/location-picker.js');
+      for(const file of ['ui.js','ui.css','locale-en.js'])assets.set('/admin/'+file,'/'+file);
       for (const file of ['leaflet.js','leaflet.css','images/marker-icon.png','images/marker-icon-2x.png','images/marker-shadow.png','images/layers.png','images/layers-2x.png']) assets.set('/admin/vendor/leaflet/'+file,'/vendor/leaflet/'+file);
       const target = assets.get(path);
       if (!target || request.method !== 'GET') return json({ok:false,error:'not_found'},404);
@@ -585,6 +586,8 @@ async function rateLimit(env, request) {
 /* ---------------- validation helpers ---------------- */
 
 function validateField(key, value) {
+  const englishLimits={nameEn:120,districtEn:80,descriptionEn:800,hoursTextEn:180,feeTextEn:80};
+  if(key in englishLimits) return typeof value==='string'&&value.length<=englishLimits[key]?ok(cleanText(value,englishLimits[key])||''):bad('bad_english_text');
   switch (key) {
     case 'name': { const v = cleanText(value, 80); return v ? ok(v) : bad('bad_name'); }
     case 'district': { const v = cleanText(value, 60); return v ? ok(v) : bad('bad_district'); }

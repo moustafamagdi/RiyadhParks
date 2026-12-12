@@ -11,7 +11,11 @@
     "test": "npm --prefix tests run test:all",
     "demo": "npm --prefix tests run demo",
     "worker:check": "wrangler deploy --config worker/wrangler.example.toml --dry-run",
-    "worker:deploy": "wrangler deploy --config worker/wrangler.toml"
+    "worker:deploy": "wrangler deploy --config worker/wrangler.toml",
+    "pretest": "node scripts/sync-locales.mjs",
+    "predemo": "node scripts/sync-locales.mjs",
+    "preworker:check": "node scripts/sync-locales.mjs",
+    "preworker:deploy": "node scripts/sync-locales.mjs"
   },
   "devDependencies": {
     "wrangler": "4.173.1"

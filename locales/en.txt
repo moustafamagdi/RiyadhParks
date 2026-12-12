@@ -1,0 +1,403 @@
+دليل حدائق الرياض|Riyadh Parks Guide
+دليل حدائق الرياض العامة — خريطة وفلترة وأقرب حديقة|Riyadh Parks Guide — Map, Filters and Nearby Parks
+لوحة إدارة حدائق الرياض|Riyadh Parks Admin
+لوحة إدارة دليل حدائق الرياض|Riyadh Parks Administration
+مراجعة المشاركات وتحديث بيانات الدليل|Review submissions and maintain the park directory
+استكشف الحدائق العامة، فلتر حسب المميزات، واعثر على أقرب حديقة إليك|Explore public parks, filter by amenities and find your nearest park
+شارك معلومة|Contribute
+شارك معلومة مع دليل حدائق الرياض|Contribute to Riyadh Parks Guide
+أقرب حديقة لي|Find my nearest park
+أقرب حديقة|Nearest park
+أقرب حديقة مطابقة لفلاترك|Nearest park matching your filters
+★ أقرب حديقة مطابقة إليك|★ Nearest matching park
+تحديد موقعي بالحي...|Choose my district…
+اختر حي أو منطقة كنقطة انطلاق|Choose a district as your starting point
+تحديد على الخريطة|Choose on map
+اضغط ثم انقر على أي نقطة في الخريطة لتحديد موقعك|Click here, then choose your location on the map
+انقر على أي نقطة في الخريطة لتحديد موقعك|Click any point on the map to set your location
+نقطة محددة على الخريطة|Selected map location
+موقعي GPS|My GPS location
+موقعك|Your location
+الموقع: |Location:\u0020
+موقعك الحالي: |Your current location:\u0020
+الخريطة|Map
+خريطة حدائق الرياض|Riyadh parks map
+كلاهما|Both
+القائمة والفلترة|List and filters
+الفلاتر|Filters
+ابحث باسم الحديقة أو الحي|Search by park or district
+ابحث باسم الحديقة أو الحي...|Search by park or district…
+ابحث باسم الحديقة أو الحي…|Search by park or district…
+كل الأحياء|All districts
+كل المناطق|All regions
+الكل|All
+الترتيب|Sort by
+الأقرب|Nearest
+الأقرب لموقعي|Nearest to me
+الأعلى تقييماً|Highest rated
+الأكبر مساحة|Largest area
+أبجدياً|Alphabetical
+المميزات والخدمات الأساسية|Amenities and facilities
+إعادة ضبط|Reset
+نطاق الخريطة|Map bounds
+نطاق الخريطة ✓|Map bounds ✓
+تحديث القائمة تلقائياً حسب المنطقة الظاهرة على الخريطة|Update the list automatically for the visible map area
+حدد موقعك لحساب المسافات|Set your location to calculate distances
+حدد موقعك أولاً ليتم الترتيب حسب الأقرب.|Set your location first to sort by distance.
+لا توجد حدائق مطابقة للفلاتر الحالية|No parks match your current filters
+جرب إزالة بعض المميزات أو تغيير المنطقة|Try removing some filters or choosing another region
+تم تحديد موقعك، لكن لا توجد حدائق مطابقة للفلاتر الحالية.|Your location is set, but no parks match your current filters.
+جاري تحديد موقعك الحالي...|Finding your current location…
+المتصفح لا يدعم تحديد الموقع تلقائياً. اختر حيك أو انقر على الخريطة.|Your browser does not support geolocation. Choose a district or a point on the map.
+تعذر الوصول للموقع تلقائياً — اختر حيك من القائمة أو حدد على الخريطة.|Could not find your location. Choose a district or select a point on the map.
+مضمار مشي|Walking paths
+ألعاب أطفال|Playground
+مسار دراجات|Cycling path
+ملاعب رياضية|Sports courts
+بحيرة / نوافير|Lake / fountains
+دورات مياه|Restrooms
+مواقف سيارات|Parking
+مقاهي / أكشاك|Cafés / kiosks
+ذوي الإعاقة|Accessible
+مسوّرة (بسور)|Fenced
+ألعاب ترتان/مطاطية|Rubber playground
+ألعاب رملية|Sand playground
+مسوّرة|Fenced
+غير مسوّرة|Not fenced
+مفتوحة بدون سور|Unfenced
+رملية|Sand
+ترتان/مطاطية|Rubber
+أرضية الألعاب|Playground surface
+غير مؤكد|Unconfirmed
+غير مؤكدة|Unconfirmed
+دخول مجاني|Free entry
+الدخول مجاني|Free entry
+برسوم|Paid entry
+رسوم رمزية|Nominal admission fee
+رسوم الدخول غير مؤكدة|Admission fees unconfirmed
+دخول برسوم، القيمة غير مؤكدة|Paid entry; fee unconfirmed
+المواعيد غير مؤكدة|Opening hours unconfirmed
+مفتوحة 24 ساعة|Open 24 hours
+مفتوح 24 ساعة|Open 24 hours
+مفتوحة للعموم (OpenStreetMap)|Open to the public (OpenStreetMap)
+حديقة عامة (بيانات أمانة منطقة الرياض)|Public park (Riyadh Municipality data)
+حديقة عامة (OpenStreetMap)|Public park (OpenStreetMap)
+حديقة عامة مسجلة على خريطة OpenStreetMap المفتوحة.|Public park listed on OpenStreetMap.
+حديقة عامة مسجلة في بيانات أمانة منطقة الرياض.|Public park listed in Riyadh Municipality data.
+حديقة عامة|Public park
+خرائط جوجل|Google Maps
+عرض على الخريطة|Show on map
+اتجاهات|Directions
+تقييمات زوار الدليل: ★ |Visitor ratings: ★\u0020
+قراءة|Read
+قيّم الحديقة|Rate this park
+اقترح تعديل|Suggest a correction
+آخر تقييمات زوار الدليل|Latest visitor reviews
+تعذر تحميل التقييمات الآن.|Could not load reviews right now.
+إضافة حديقة|Add a park
+تصحيح معلومة|Suggest a correction
+تقييم حديقة|Rate a park
+تعرف حديقة عامة غير موجودة في الدليل؟ أضفها وسيراجعها المالك قبل نشرها.|Know a public park missing from the directory? Suggest it for the owner to review before publication.
+لاحظت معلومة غير صحيحة؟ اقترح التصحيح وسيراجعه المالك قبل نشره.|Found incorrect information? Suggest a correction for the owner to review before publication.
+قيّم حديقة زرتها. يظهر تقييمك في قسم «تقييمات الزوار» بعد موافقة المالك، وتبقى التقييمات السابقة منفصلة. الزيارة يذكرها صاحب التقييم ولم نتحقق منها ميدانيًا.|Rate a park you have visited. Your rating appears under Visitor Reviews after owner approval, separately from existing ratings. Visits are self-reported and have not been independently verified.
+اسم الحديقة|Park name
+الحديقة|Park
+الحي|District
+المنطقة|Region
+المعلومة المطلوب تصحيحها|Information to correct
+القيمة الصحيحة|Correct value
+ (الحالية: | (current:\u0020
+اختر الإجابة|Choose an answer
+نعم|Yes
+لا|No
+مفتوحة 24 ساعة؟|Open 24 hours?
+الدخول مجاني؟|Free entry?
+مسوّرة؟|Fenced?
+رسوم الدخول بالريال|Admission fee (SAR)
+مكان الحديقة على الخريطة|Park location on the map
+خريطة اختيار مكان الحديقة|Choose the park location
+خريطة تعديل مكان الحديقة|Edit the park location
+دبوس مكان الحديقة|Park location pin
+دبوس موقع الحديقة|Park location pin
+مكان الحديقة المختار — اسحب لتغييره|Selected park location — drag to move
+كبّر الخريطة واضغط على مكان الحديقة لوضع الدبوس. يمكنك سحب الدبوس لتعديل مكانه.|Zoom in and tap the park location to place a pin. Drag the pin to adjust its position.
+وضع الدبوس في منتصف الخريطة|Place pin at map center
+استخدم موقعي الحالي|Use my current location
+لو أنت في الحديقة أو جنبها، استخدم موقعك ثم حرّك الدبوس إلى مكان الحديقة بالضبط.|If you are in or near the park, use your location, then move the pin to the exact park location.
+لم يتم تحديد مكان الحديقة بعد.|No park location selected yet.
+اختر مكان الحديقة على الخريطة قبل الإرسال.|Choose the park location on the map before submitting.
+اختر مكان الحديقة داخل نطاق الرياض.|Choose a park location within the Riyadh area.
+اختر مكانًا داخل نطاق الرياض.|Choose a location within the Riyadh area.
+تم تحديد مكان الحديقة. يمكنك نقل الدبوس بالضغط على مكان آخر أو سحبه.|Park location selected. Tap another point or drag the pin to move it.
+تحديد الموقع غير متاح في هذا المتصفح. اختر المكان على الخريطة.|Geolocation is unavailable in this browser. Choose a location on the map.
+جاري تحديد موقعك. وافق على إذن الموقع في المتصفح.|Finding your location. Allow location access in your browser.
+لم يتم السماح بالموقع. يمكنك السماح به من المتصفح أو اختيار المكان على الخريطة.|Location permission was denied. Enable it in your browser or choose a point on the map.
+تعذر تحديد موقعك حاليًا. حاول مرة أخرى أو اختر المكان على الخريطة.|Could not determine your location. Try again or choose a point on the map.
+تعذر تحميل الخريطة. أعد تحميل الصفحة وحاول مرة أخرى.|Could not load the map. Reload the page and try again.
+تعذر تحميل الخريطة. أعد تحميل الصفحة.|Could not load the map. Reload the page.
+تقييمك|Your rating
+تقييمك النصي|Your review
+اختر عدد النجوم أولًا|Choose a star rating first
+اختياري: اكتب عن الحديقة فقط، من غير أسماء أو اتصالات أو روابط.|Optional: write only about the park. Do not include names, contact details or links.
+إرسال الحديقة للمراجعة|Submit park for review
+إرسال التصحيح للمراجعة|Submit correction for review
+إرسال التقييم للمراجعة|Submit rating for review
+اكتب عن الحديقة بس. ما تكتبش اسم شخص أو رقم تليفون أو إيميل أو عنوان خاص، سواء بياناتك أو بيانات حد تاني.|Write only about the park. Do not include anyone's name, phone number, email or private address, including your own.
+المشاركة اختيارية. تظهر البيانات التي يعتمدها المشرف فقط. تستخدم Cloudflare للتحقق من الإرسال، وقد تعالج بيانات الاتصال خارج السعودية. |Participation is optional. Only moderator-approved information is published. Cloudflare verifies submissions and may process connection data outside Saudi Arabia.\u0020
+ إذا أضفت نصًا لتقييمك، قد يظهر بعد الموافقة؛ ترك النص فارغًا لا يمنع إرسال النجوم. | Review text may be published after approval. You can leave the text empty and submit stars only.\u0020
+إشعار الخصوصية|Privacy notice
+إشعار الخصوصية والتواصل|Privacy and contact
+المشاركة غير متاحة حاليًا.|Submissions are currently unavailable.
+المشاركة متوقفة مؤقتًا. حاول لاحقًا.|Submissions are temporarily paused. Try again later.
+أكمل خطوة التحقق أولًا.|Complete the verification step first.
+التحقق لم يكتمل. حاول مرة أخرى.|Verification did not complete. Try again.
+تعذر تحميل التحقق. أعد تحميل الصفحة وحاول مرة أخرى.|Could not load verification. Reload the page and try again.
+وصلت مشاركتك للمراجعة.|Your submission has been received for review.
+احتفظ بالمرجع لو احتجت تطلب حذف المشاركة:|Keep this reference in case you need to request deletion:
+وصلت مقترحات كثيرة من هذا الجهاز مؤخرًا. جرّب لاحقًا.|Too many recent submissions from this device. Try again later.
+الحديقة غير معروفة. حدّث الصفحة وحاول مجددًا.|Unknown park. Refresh the page and try again.
+الحديقة غير معروفة|Unknown park
+حديقة غير معروفة|Unknown park
+لا يمكن تضمين روابط في نص التقييم.|Links are not allowed in review text.
+النص قصير جدًا أو طويل جدًا.|The text is too short or too long.
+اختر المنطقة من القائمة.|Choose a region from the list.
+الإحداثيات خارج نطاق الرياض.|The location is outside the Riyadh area.
+احذف البريد الإلكتروني أو رقم الهاتف من نص التقييم.|Remove email addresses and phone numbers from your review.
+رابط الخريطة يجب أن يكون رابط خرائط جوجل.|The map link must be a Google Maps link.
+تعذر الإرسال. تحقق من الحقول وحاول مجددًا.|Submission failed. Check the fields and try again.
+تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجددًا.|Could not reach the server. Check your connection and try again.
+إغلاق|Close
+إلغاء|Cancel
+قائمة المراجعة|Review queue
+تعديل الحدائق|Edit parks
+السجل والتراجع|History and rollback
+تسجيل خروج|Sign out
+بانتظار المراجعة|Pending review
+مقبولة|Approved
+مرفوضة|Rejected
+حدائق معدّلة|Edited parks
+حدائق مضافة|Added parks
+تقييمات الزوار|Visitor reviews
+تأكد من صحة المعلومة قبل نشرها. ارفض أي مشاركة فيها اسم كامل، رقم هاتف أو معلومات شخصية.|Verify information before publishing. Reject submissions containing full names, phone numbers or personal information.
+لا توجد مقترحات بانتظار المراجعة.|No submissions are awaiting review.
+تصحيح بيانات|Data correction
+حديقة جديدة|New park
+تقييم زائر|Visitor rating
+بواسطة: |By:\u0020
+زائر|Visitor
+موافقة ونشر|Approve and publish
+رفض|Reject
+نشر هذه المشاركة الآن؟|Publish this submission now?
+تمت الموافقة ونُشر التغيير في نموذج البيانات|Approved and published
+تم الرفض|Rejected
+تغيّرت البيانات. راجع القائمة المحدّثة قبل اتخاذ القرار.|The data changed. Review the updated list before making a decision.
+لم يُحفَظ القرار. حاول مرة أخرى.|The decision was not saved. Try again.
+الوصول مرفوض: هذه الصفحة متاحة لحساب المالك فقط عبر Cloudflare Access.|Access denied: this page is restricted to the owner through Cloudflare Access.
+تعذر تحميل الإحصائيات|Could not load statistics
+تعذر تحميل البيانات الحالية. أعد تحميل الصفحة قبل إجراء أي تعديل.|Could not load current data. Reload the page before making changes.
+تعذر التحقق من إعدادات اللوحة.|Could not verify the dashboard settings.
+تعذر تحميل بيانات الحدائق الأساسية|Could not load the base park catalogue
+لا نتائج|No results
+معدّلة|Edited
+تعديل: |Edit:\u0020
+معرّف الحديقة: |Park ID:\u0020
+الاسم|Name
+المواعيد|Opening hours
+الرسوم|Admission fees
+مناسبة للعائلات|Family friendly
+المميزات|Amenities
+الوصف|Description
+رابط الخريطة|Map link
+خط العرض|Latitude
+خط الطول|Longitude
+حفظ التعديلات|Save changes
+لا تغييرات للحفظ|No changes to save
+تم الحفظ — ظهر التغيير في نموذج البيانات|Saved — the change is now available to visitors
+لم تُحفَظ التعديلات. راجع الحقول.|Changes were not saved. Check the fields.
+تغيّرت البيانات. أعد فتح الحديقة لمراجعة النسخة الحالية؛ لم تُحفَظ تعديلاتك.|The data changed. Reopen the park to review the current version; your changes were not saved.
+تُحفظ التعديلات فوق بيانات الموقع الأساسية ويمكن التراجع عنها من تبويب السجل.|Changes override the base catalogue and can be rolled back from History.
+هذه الحديقة لديها تعديلات محفوظة فوق البيانات الأساسية. القيم الظاهرة هي القيم الفعلية الحالية.|This park has saved overrides. The values shown are the current effective values.
+تعديل موقع الحديقة على الخريطة|Edit park location on map
+اضغط على المكان الصحيح أو اسحب الدبوس. لا يُحفظ الموقع إلا عند الحفظ أو الموافقة والنشر.|Click the correct location or drag the pin. The location is saved only when you save changes or approve and publish.
+اسحب لتعديل مكان الحديقة|Drag to change the park location
+استعادة الموقع الأصلي|Restore original location
+تم تعديل الدبوس. احفظ التعديلات أو وافق على المشاركة لتثبيت الموقع.|Pin adjusted. Save changes or approve the submission to apply this location.
+تمت استعادة الموقع الأصلي.|Original location restored.
+لا يوجد سجل بعد.|No history yet.
+تفاصيل التغيير|Change details
+قبل|Before
+بعد|After
+تم التراجع عنه|Rolled back
+تراجع|Roll back
+التراجع عن هذا التغيير المنشور؟|Roll back this published change?
+تم التراجع عن التغيير|Change rolled back
+هذا التغيير تبعته تعديلات أحدث. تراجع عنها أولًا.|Newer changes depend on this one. Roll those back first.
+أزل تقييمات الحديقة المنشورة قبل التراجع عن إضافتها.|Remove published reviews for this park before rolling back its addition.
+لم يتم التراجع. حدّث السجل وحاول مرة أخرى.|Rollback failed. Refresh the history and try again.
+تعديل مباشر|Direct edit
+تعديل بيانات: |Data edited:\u0020
+تصحيح بيانات: |Data correction:\u0020
+اقتراح حديقة جديدة|New park proposal
+حذف تقييم|Delete review
+تقييم زائر (|Visitor rating (
+الحذف من النظام النشط|Deletion from the active system
+موافقة على مقترح|Submission approved
+رفض مقترح|Submission rejected
+‹محذوف›|‹redacted›
+إضافة حديقة مباشرةً|Add a park directly
+إضافة الحديقة مباشرةً|Add park directly
+إضافة المالك تظهر في دليل النسخة الحالية مباشرة، دون قائمة انتظار.|Parks added by the owner are published directly without entering the review queue.
+إضافة هذه الحديقة مباشرة؟|Add this park directly?
+اسم الحديقة الجديدة|New park name
+حي الحديقة الجديدة|New park district
+منطقة الحديقة الجديدة|New park region
+عرض الحديقة الجديدة|New park latitude
+طول الحديقة الجديدة|New park longitude
+تمت إضافة الحديقة مباشرة|Park added directly
+تعذرت الإضافة. راجع اسم الحديقة والإحداثيات.|Could not add the park. Check its name and coordinates.
+طلبات الخصوصية: حذف تقييم|Privacy requests: delete a review
+مرجع المشاركة|Submission reference
+استخدم مرجع المشاركة بعد التحقق من حق مقدم الطلب. الحذف من النظام النشط، ولا يمحو نسخ الاستعادة فورًا.|Use the reference after verifying the requester's entitlement. Deletion affects the active system; recovery copies are not erased immediately.
+حذف التقييم|Delete review
+حذف التقييم من النظام النشط؟|Delete this review from the active system?
+تم الحذف من النظام النشط|Deleted from the active system
+تعذر الحذف. راجع المرجع.|Deletion failed. Check the reference.
+طلبات الخصوصية: تنقيح سجل حديقة|Privacy requests: redact park history
+صحّح النص المنشور أولًا في تبويب تعديل الحدائق. التنقيح يزيل النص المطابق من السجل النشط لهذه الحديقة، وليس من نسخ الاستعادة فورًا.|Correct the published text in Edit Parks first. Redaction removes matching text from this park's active history, not immediately from recovery copies.
+معرّف الحديقة للتنقيح|Park ID to redact
+الحقل الذي صُحّح|Corrected field
+النص المطابق المراد تنقيحه|Exact text to redact
+تنقيح السجل النشط|Redact active history
+تنقيح النص المطابق من السجل النشط؟|Redact matching text from active history?
+صحّح النص الموجود في الحديقة أولًا.|Correct the park's current text first.
+السجلات المنقّحة: |Redacted records:\u0020
+تعذر التنقيح. راجع المعرّف والنص.|Redaction failed. Check the park ID and exact text.
+تنقيح السجل|Redact history
+شمال الرياض|North Riyadh
+جنوب الرياض|South Riyadh
+شرق الرياض|East Riyadh
+غرب الرياض|West Riyadh
+وسط الرياض|Central Riyadh
+الرياض|Riyadh
+حي الملز|Al Malaz
+حي الملك سلمان|King Salman District
+حي الفوطة|Al Futah
+حي المربع|Al Murabba
+حي المعذر|Al Maather
+حي المناخ|Al Manakh
+حي بدر / ديراب|Badr / Dirab
+حي اشبيلية|Ishbiliyah
+حي التعاون|Al Taawun
+حي الحمراء|Al Hamra
+حي الخليج|Al Khaleej
+حي الدار البيضاء|Al Dar Al Baida
+حي الربيع|Al Rabi
+حي الرمال|Al Rimal
+حي الروابي|Al Rawabi
+حي الروضة|Al Rawdah
+حي السلام|Al Salam
+حي السفارات|Diplomatic Quarter
+حي السويدي|Al Suwaidi
+حي الضباط|Al Dhubbat
+حي العزيزية|Al Aziziyah
+حي العليا|Al Olaya
+حي العوالي|Al Awali
+حي الغدير|Al Ghadeer
+حي المصيف|Al Masif
+حي الملقا|Al Malqa
+حي المونسية|Al Munsiyah
+حي النخيل|Al Nakhil
+حي النسيم|Al Naseem
+حي النسيم الشرقي|East Al Naseem
+حي الوادي|Al Wadi
+حي الورود|Al Wurud
+حي الياسمين|Al Yasmin
+حي اليرموك|Al Yarmuk
+حي بدر|Badr
+حي جرير|Jarir
+حي حطين|Hittin
+حي طويق|Tuwaiq
+حي ظهرة لبن|Dhahrat Laban
+حي عرقة|Irqah
+حي نمار|Namar
+منتزه الملك عبدالله|King Abdullah Park
+منتزه سلام|Salam Park
+حديقة الوطن|Al Watan Park
+حديقة المتحف الوطني|National Museum Park
+منتزه وادي نمار|Wadi Namar Park
+حديقة جبل أبو مخروق|Jabal Abu Makhrouq Park
+منتزه طريق النهضة|Al Nahda Road Park
+ممشى حديقة الملك عبدالله|King Abdullah Garden Walkway
+حديقة مكتبة الملك فهد|King Fahd Library Park
+حديقة الفيروز|Al Fairouz Park
+حديقة حي الوادي الثانية|Al Wadi District Park 2
+منتزه سد وادي نمار|Wadi Namar Dam Park
+حديقة النهضة|Al Nahda Park
+Diriyyah Park حديقة الدرعية|Diriyah Park
+حديقة دوار الكويت|Kuwait Roundabout Park
+حديقة حي النخيل|Al Nakhil District Park
+المسار الرياضي|Sports Boulevard
+منتجع السلاطين|Al Salateen Resort
+منطقة مظللة بالاشجار|Tree-shaded Area
+مشروع درة الرياض|Durrat Al Riyadh Development
+حديقة الملز|Al Malaz Park
+حديقة مركز الملك عبد العزيز التاريخي|King Abdulaziz Historical Center Gardens
+حديقة الواحة|Al Waha Park
+حديقة اليمامة|Al Yamamah Park
+ميدان الملك سلمان بالدرعية|King Salman Square, Diriyah
+حديقة الملك عبدالعزيز|King Abdulaziz Park
+استراحة|Rest Area
+الحديقة العلمية|Science Garden
+المهرجان الوطني للتراث والثقافة بالجنادرية|Janadriyah National Heritage and Culture Festival
+ملعب العيينة|Al Uyaynah Playground
+واحة الملك سلمان للعلوم|King Salman Science Oasis
+حديقة المعالم|Landmarks Park
+حديقة الملك سلمان|King Salman Park
+حديقة النرجس|Al Narjis Park
+حديقة الأجيال|Al Ajyal Park
+ملعب أطفال حي المصيف|Al Masif District Playground
+حديقة جامع الوهيبي|Al Wuhaibi Mosque Garden
+مشروع الرياض الخضراء|Green Riyadh Project
+حديقة سكان الماجدية|Al Majdiyah Residents' Garden
+شتاء جلاس|Glass Winter
+منتزه الرمال الرياضي|Al Rimal Sports Park
+البرومينيد|The Promenade
+ذا قروڤ|The Grove
+السبت: مغلق|Saturday: Closed
+السبت: نعمل على مدار 24 ساعة|Saturday: Open 24 hours
+الإثنين–السبت 9:00 ص – 7:00 م (الخميس والجمعة 10م)|Monday–Saturday 9:00 AM–7:00 PM (Thursday and Friday until 10 PM)
+السبت:|Saturday:
+إدارة المحتوى الإنجليزي|English content
+المحتوى الأصلي (العربية)|Original content (Arabic)
+الاسم بالعربية|Arabic name
+الاسم بالإنجليزية|English name
+الحي بالإنجليزية|District in English
+الوصف بالإنجليزية|Description in English
+المواعيد بالإنجليزية|Opening hours in English
+الرسوم بالإنجليزية|Admission fees in English
+اتركه فارغًا لاستخدام ترجمة الدليل إن وجدت. النصوص الأصلية لا تتغير عند تبديل اللغة.|Leave blank to use the catalogue translation where available. Switching language does not change the original data.
+تعليق الزائر (بلغته الأصلية)|Visitor review (original language)
+تحقق محلي للاختبار فقط|Local verification for testing only
+إشعار الخصوصية — دليل حدائق الرياض|Privacy Notice — Riyadh Parks Guide
+العودة إلى دليل الحدائق|Back to the park directory
+آخر تحديث: 12 ديسمبر 2026. يشرح هذا الإشعار طريقة تعامل دليل حدائق الرياض مع مشاركات الزوار. المشاركة اختيارية، ويمكن تصفح الدليل دون إرسال مشاركة أو إنشاء حساب.|Last updated: 12 December 2026. This notice explains how Riyadh Parks Guide handles visitor submissions. Participation is optional. You can browse the directory without submitting information or creating an account.
+ما الذي ترسله؟|What do you submit?
+يمكنك إرسال تصحيح لبيانات حديقة، أو اقتراح حديقة عامة باسمها وحيها وإحداثياتها، أو تقييم من نجمة إلى خمس نجوم مع تعليق اختياري. لا نطلب اسمك أو رقم هاتفك أو بريدك في نموذج المشاركة. تظهر التقييمات المعتمدة باسم «زائر».|You can suggest a correction, propose a public park with its name, district and location, or submit a one-to-five-star rating with an optional review. The submission form does not request your name, phone number or email. Approved reviews are published as “Visitor”.
+اكتب عن الحديقة فقط. لا تكتب أسماء أشخاص أو أرقام هواتف أو عناوين بريد أو عناوين خاصة، سواء كانت بياناتك أو بيانات غيرك. لا ترسل إحداثيات منزل أو موقع خاص.|Write only about the park. Do not include anyone's name, phone number, email or private address, including your own. Do not submit the location of a home or private property.
+لماذا نستخدم البيانات، ومن يراها؟|Why do we use the data, and who can see it?
+نستخدم المشاركات لتحسين الدليل وعرض تقييمات الحدائق. يراجع المشرف المشاركات أولًا، ولا تصبح عامة إلا بعد الموافقة. قد تظهر بيانات الحديقة أو التصحيح أو النجوم والتعليق المعتمد لجميع الزوار. يحتفظ النظام بسجل إداري للتغييرات والمراجعة والتراجع، ولا يُعرض هذا السجل للعامة.|We use submissions to improve the directory and display park ratings. A moderator reviews submissions before they become public. Approved park information, corrections, ratings and review text may be visible to all visitors. The system keeps a private administrative history for moderation, changes and rollback.
+الحماية والخدمات الخارجية|Security and external services
+تستضيف Cloudflare الموقع وواجهة الخدمة وقاعدة البيانات، ونستخدم Cloudflare Turnstile للتحقق من الإرسال. تتلقى Cloudflare بيانات الاتصال اللازمة لتقديم خدماتها، وقد تعالجها خارج المملكة العربية السعودية. يحتفظ التطبيق بقيمة مشتقة من عنوان IP بمفتاح سري ومتغير يومي لتحديد معدل الإرسال، ولا يخزن عنوان IP الخام في جداول المشاركات. لا يغطي ذلك سجلات مزود الاستضافة.|Cloudflare hosts the site, API and database. We use Cloudflare Turnstile to verify submissions. Cloudflare receives the connection data needed to provide its services and may process it outside Saudi Arabia. For rate limiting, the application stores a value derived from the IP address using a secret key and a daily value, rather than storing the raw IP address in submission tables. This does not describe the hosting provider's own logs.
+الخريطة وبعض ملفات العرض تأتي من خدمات خارجية، مثل ArcGIS وOpenStreetMap/Overpass وموفري مكتبات الواجهة. تتلقى هذه الخدمات بيانات الاتصال عند طلب مواردها. فتح روابط خرائط Google ينقلك إلى خدمة خارجية تخضع لإشعارها الخاص. راجع|The map and some interface resources come from external services, including ArcGIS, OpenStreetMap/Overpass and interface-library providers. These services receive connection data when their resources are requested. Google Maps links take you to an external service governed by its own notice. See
+سياسة خصوصية Cloudflare|Cloudflare's Privacy Policy
+معلومات معالجة البيانات لديها|its data processing information
+و|and
+إذا اخترت تحديد موقعك، يطلب المتصفح إذنك. يُستخدم الموقع لحساب المسافات أو لوضع دبوس اقتراح الحديقة بحسب الزر الذي تختاره. يمكنك تحريك الدبوس قبل الإرسال. لا يُرسل موقع جهازك تلقائيًا بمجرد تحديده؛ عند إرسال اقتراح حديقة، يصبح الموقع المختار جزءًا من الاقتراح وقد يُنشر بعد الموافقة.|If you choose to locate yourself, your browser requests permission. Depending on the button you use, the location calculates distances or places the proposed park's pin. You can move the pin before submitting. Your device location is not automatically submitted when it is determined. When you submit a park proposal, the selected location becomes part of the proposal and may be published after approval.
+مدة الاحتفاظ|Retention
+تُزال المشاركات المعلقة التي تجاوزت 30 يومًا والمرفوضة التي تجاوزت 7 أيام بواسطة مهمة تنظيف تعمل كل ساعة على دفعات، وقد يتأخر الحذف مع تراكم البيانات.|An hourly cleanup removes pending submissions older than 30 days and rejected submissions older than 7 days in batches. A backlog may delay removal.
+تُحذف سجلات تحديد معدل الإرسال بعد انتهاء صلاحيتها بواسطة مهمة التنظيف.|Expired rate-limiting records are removed by the cleanup task.
+تبقى البيانات المنشورة والتقييمات المعتمدة والسجل الإداري ما دامت مستخدمة في الدليل أو حتى حذفها أو تنقيحها. لا توجد مدة حذف تلقائي محددة لها.|Published information, approved reviews and administrative history remain while used in the directory or until deleted or redacted. They have no fixed automatic deletion period.
+حذف البيانات من النظام النشط لا يعني إزالتها فورًا من النسخ الاحتياطية أو نسخ سبق أن حفظها زوار أو خدمات خارجية.|Deletion from the active system does not immediately remove backup copies or copies previously saved by visitors or external services.
+التواصل وطلبات الحذف والتصحيح|Contact, deletion and correction requests
+للاستفسار أو طلب حذف تقييم أو تصحيح بيانات، تواصل مع مشغّل الدليل، مصطفى مجدي، عبر|For questions, review deletion or data correction requests, contact the directory operator, Moustafa Magdi, at
+. أرفق مرجع المشاركة الذي يظهر بعد الإرسال إن كان متاحًا، وحدد الحديقة والبيانات المطلوب التعامل معها. لا ترسل مستندات هوية أو بيانات حساسة غير لازمة. قد نطلب معلومات محدودة للتحقق من الطلب.|. Include the reference shown after submission if available, and identify the park and information concerned. Do not send identity documents or unnecessary sensitive information. We may request limited information to verify your request.

@@ -6,7 +6,8 @@ const FIELD_LABELS = {
   name: 'الاسم', district: 'الحي', region: 'المنطقة', lat: 'خط العرض', lng: 'خط الطول',
   hours24: 'مفتوحة 24 ساعة', hoursText: 'المواعيد', isFree: 'الدخول مجاني', feeText: 'الرسوم',
   familyFriendly: 'مناسبة للعائلات', features: 'المميزات', description: 'الوصف',
-  mapUrl: 'رابط الخريطة', fenced: 'مسوّرة', surface: 'أرضية الألعاب'
+  mapUrl: 'رابط الخريطة', fenced: 'مسوّرة', surface: 'أرضية الألعاب',
+  nameEn:'الاسم بالإنجليزية',districtEn:'الحي بالإنجليزية',descriptionEn:'الوصف بالإنجليزية',hoursTextEn:'المواعيد بالإنجليزية',feeTextEn:'الرسوم بالإنجليزية'
 };
 const FEATURE_LABELS = { walking:'مضمار مشي', kids:'ألعاب أطفال', cycling:'مسار دراجات', sports:'ملاعب رياضية', water:'بحيرة / نوافير', restrooms:'دورات مياه', parking:'مواقف سيارات', food:'مقاهي / أكشاك', accessible:'ذوي الإعاقة', fenced:'مسوّرة (بسور)', rubber:'ألعاب ترتان/مطاطية' };
 const SURFACE_LABELS = { sand: 'رملية', rubber: 'ترتان/مطاطية' };
@@ -122,7 +123,7 @@ function renderSubmission(sub) {
   const park = sub.parkId ? effectivePark(sub.parkId) : null;
   titleWrap.appendChild(el('span', 'text-sm font-bold text-slate-900', sub.type === 'new_park' ? sub.park.name : (park ? park.name : sub.parkId)));
   head.appendChild(titleWrap);
-  head.appendChild(el('span', 'text-[11px] text-slate-400', new Date(sub.submittedAt).toLocaleString('ar-SA')));
+  head.appendChild(el('span', 'text-[11px] text-slate-400', new Date(sub.submittedAt).toLocaleString('en-GB')));
   card.appendChild(head);
 
   if (sub.type === 'correction') {
@@ -151,7 +152,8 @@ function renderSubmission(sub) {
     rhead.appendChild(el('span', 'font-bold text-amber-600', '★'.repeat(sub.rating) + '☆'.repeat(5 - sub.rating)));
     rhead.appendChild(el('span', 'text-slate-500', 'بواسطة: ' + sub.author));
     rev.appendChild(rhead);
-    rev.appendChild(el('p', 'text-sm text-slate-700 leading-relaxed', sub.text));
+    const original=el('p', 'text-sm text-slate-700 leading-relaxed', sub.text);original.dataset.originalContent='';original.dir='auto';
+    rev.append(el('span','block text-xs text-slate-500','تعليق الزائر (بلغته الأصلية)'),original);
     card.appendChild(rev);
   }
 
@@ -190,7 +192,7 @@ function setupEditor() {
     const q = input.value.trim();
     results.textContent = '';
     if (q.length < 2) return;
-    const matches = [...baseParks.map(p=>effectivePark(p.id)),...overlay.addedParks].filter(p => (p.name || '').includes(q) || (p.district || '').includes(q)).slice(0, 20);
+    const matches = [...baseParks.map(p=>effectivePark(p.id)),...overlay.addedParks].filter(p => [p.name,p.nameEn,p.district,p.districtEn,window.RPUI?.english(p.name),window.RPUI?.english(p.district)].some(v=>String(v||'').toLowerCase().includes(q.toLowerCase()))).slice(0, 20);
     for (const p of matches) {
       const btn = el('button', 'w-full text-right px-2 py-2 hover:bg-emerald-50 rounded-lg flex items-center justify-between gap-2');
       const tx = el('div');
@@ -219,12 +221,14 @@ function openEditor(id) {
   panel.appendChild(el('p','text-xs text-slate-600','معرّف الحديقة: '+id));
   const edited = {};
   const form = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');
+  form.append(el('h4','sm:col-span-2 font-bold text-slate-900','المحتوى الأصلي (العربية)'));
 
   function textField(k, type = 'text') {
     const wrap = el('label', 'block');
     wrap.appendChild(el('span', 'block text-[11px] font-bold text-slate-500 mb-1', FIELD_LABELS[k]));
     const inp = el('input', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500');
     inp.type = type; if (type==='number') inp.step='any';
+    if(type==='text')inp.dir='auto';
     inp.value = eff[k] === null || eff[k] === undefined ? '' : eff[k];
     inp.addEventListener('input', () => {
       let v = inp.value;
@@ -325,10 +329,24 @@ function openEditor(id) {
   const descWrap = el('label', 'block sm:col-span-2');
   descWrap.appendChild(el('span', 'block text-[11px] font-bold text-slate-500 mb-1', FIELD_LABELS.description));
   const desc = el('textarea', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm h-20 focus:outline-none focus:ring-2 focus:ring-emerald-500');
+  desc.dir='auto';
   desc.value = eff.description || '';
   desc.addEventListener('input', () => { if (desc.value !== (base.description || '')) edited.description = desc.value; else delete edited.description; });
   descWrap.appendChild(desc);
   form.appendChild(descWrap);
+  const english=el('div','sm:col-span-2 grid gap-3');
+  english.append(el('h4','font-bold text-slate-900','إدارة المحتوى الإنجليزي'),el('p','text-xs text-slate-500','اتركه فارغًا لاستخدام ترجمة الدليل إن وجدت. النصوص الأصلية لا تتغير عند تبديل اللغة.'));
+  for(const key of ['nameEn','districtEn','descriptionEn','hoursTextEn','feeTextEn']){
+    const item=textField(key);let input=item.querySelector('input');
+    if(key==='descriptionEn'){
+      const area=el('textarea',input.className+' h-24');area.value=input.value;input.replaceWith(area);input=area;
+      input.addEventListener('input',()=>{if(input.value!==(base[key]||''))edited[key]=input.value;else delete edited[key];});
+    }
+    input.dir='ltr';input.maxLength={nameEn:120,districtEn:80,descriptionEn:800,hoursTextEn:180,feeTextEn:80}[key];
+    input.placeholder=window.RPUI?.english(eff[key.slice(0,-2)])||'';
+    english.append(item);
+  }
+  form.append(english);
 
   panel.appendChild(form);
 
@@ -386,7 +404,7 @@ async function loadHistory() {
     top.appendChild(el('span', 'text-xs text-slate-700', e.summary || ''));
     if (e.reverted) top.appendChild(el('span', 'text-[10px] font-bold bg-red-50 text-red-600 px-1.5 py-0.5 rounded-full', 'تم التراجع عنه'));
     tx.appendChild(top);
-    tx.appendChild(el('div', 'text-[10px] text-slate-400 mt-0.5', new Date(e.ts).toLocaleString('ar-SA') + ' • ' + (e.actor || '')));
+    tx.appendChild(el('div', 'text-[10px] text-slate-400 mt-0.5', new Date(e.ts).toLocaleString('en-GB') + ' • ' + (e.actor || '')));
     const snapshot=el('details','w-full text-xs'); snapshot.appendChild(el('summary','font-bold text-slate-600','تفاصيل التغيير'));
     for (const [label,data] of [['قبل',e.before],['بعد',e.after]]) {
       const section=el('div','mt-2'); section.appendChild(el('strong','',label));
@@ -462,6 +480,7 @@ async function refreshAll() {
   }
   document.getElementById('parkSearch')?.dispatchEvent(new Event('input'));
   await loadStats();
+  window.RPUI?.registerParks([...baseParks.map(p=>effectivePark(p.id)),...overlay.addedParks]);
   if (window.communityEnabled) await loadQueue();
 }
 

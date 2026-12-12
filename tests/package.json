@@ -8,7 +8,7 @@
   "scripts": {
     "demo": "node local-project.mjs",
     "test:demo": "node integrated.mjs",
-    "test:all": "node complete.mjs && node isolation.mjs && node d1-scenario.mjs && node auth-claims.mjs && node integrated.mjs"
+    "test:all": "node complete.mjs && node isolation.mjs && node d1-scenario.mjs && node auth-claims.mjs && node integrated.mjs && node localization.mjs"
   },
   "overrides": {
     "undici": "7.30.1",

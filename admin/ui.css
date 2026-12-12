@@ -7,6 +7,7 @@ html[dir=ltr] .text-left{text-align:right}
 html[data-theme=dark]{background:#0b1220;color:#e2e8f0}
 html[data-theme=dark] body{background:#0b1220!important;color:#e2e8f0!important}
 html[data-theme=dark] :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-slate-200,main,header){background-color:#172235!important}
+html[data-theme=dark] [class*="bg-slate-50/"]{background-color:#172235!important}
 html[data-theme=dark] :is(.bg-emerald-50,.bg-blue-50,.bg-indigo-50,.bg-teal-50,.bg-amber-50,.bg-rose-50,.bg-red-50){background-color:#203247!important}
 html[data-theme=dark] :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600){color:#e2e8f0!important}
 html[data-theme=dark] :is(.text-slate-500,.text-slate-400){color:#b3c1d3!important}

@@ -1,0 +1,19 @@
+{
+  "name": "riyadhparks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm --prefix tests run test:all",
+    "demo": "npm --prefix tests run demo",
+    "worker:check": "wrangler deploy --config worker/wrangler.example.toml --dry-run",
+    "worker:deploy": "wrangler deploy --config worker/wrangler.toml"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
+  }
+}

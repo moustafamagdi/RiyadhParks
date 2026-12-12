@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars*
+worker/wrangler.toml
+tests/artifacts/
+test-results/
+playwright-report/
+*.log

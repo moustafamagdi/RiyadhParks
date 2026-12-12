@@ -3,7 +3,7 @@ import {makeInstance,call,adminHeaders,req} from './harness.mjs';
 import {digest} from '../worker/members.js';
 const {app,env,sqlite:db}=makeInstance();Object.assign(env,{MEMBERS_ENABLED:'true',COMMUNITY_MODE:'complete',SITE_ORIGIN:'http://test.local'});
 const token='x'.repeat(43),other='y'.repeat(43),now=Date.now();
-for(const [id,t] of [['one',token],['two',other]]){db.prepare('INSERT INTO members VALUES(?,?,?,?)').run(id,'Explorer',id,now);db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').run(await digest(t),id,now,now+86400000);}
+for(const [id,t] of [['one',token],['two',other]]){db.prepare('INSERT INTO members VALUES(?,?,?)').run(id,'Explorer',now);db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').run(await digest(t),id,now,now+86400000);}
 const headers={Cookie:'__Host-rp_session='+token},otherHeaders={Cookie:'__Host-rp_session='+other};
 const send=(body,opts={})=>call(app,env,'/api/member/submissions',{method:'POST',headers,body:{challenge:'test',...body},...opts});
 const approve=id=>call(app,env,'/api/admin/submissions/'+id+'/decision',{method:'POST',headers:adminHeaders,body:{decision:'approve'}});
@@ -37,3 +37,5 @@ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM member_rewards WHERE member_i
 assert.equal(db.prepare('SELECT COUNT(*) AS n FROM reviews WHERE id=?').get(db.prepare('SELECT approved_target FROM submissions WHERE id=?').get(duplicate.data.id).approved_target).n,1);
 console.log('Members: private profiles, CSRF, pending points, approval deduplication, negative reviews, star-only exclusion, erasure revocation, hashed sessions and account deletion passed.');
 
+
+for(const path of ['/register/options','/register/verify','/login/options','/login/verify','/recover/options','/recover/verify'])assert.equal((await call(app,env,'/api/member'+path,{method:'POST',body:{}})).status,404);

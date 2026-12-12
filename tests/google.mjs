@@ -24,7 +24,7 @@ const second={};let a=await request('/google/options',{intent:'login'},second);
 for(const patch of [{aud:'wrong.apps.googleusercontent.com'},{iss:'https://evil.invalid'},{exp:1},{iat:Math.floor(Date.now()/1000)+600},{azp:'wrong'}, {nonce:'wrong'}]){
  a=await request('/google/options',{intent:'login'},second);assert.equal((await request('/google/verify',{credential:await sign(a.data.nonce,'attacker',patch)},second)).status,401);
 }
-const token='s'.repeat(43),now=Date.now();db.prepare('INSERT INTO members VALUES(?,?,?,?)').run('existing','Existing Explorer','recovery-hash',now);db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').run(await digest(token),'existing',now,now+3600000);const existing={'__Host-rp_session':token};
+const token='s'.repeat(43),now=Date.now();db.prepare('INSERT INTO members VALUES(?,?,?)').run('existing','Existing Explorer',now);db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').run(await digest(token),'existing',now,now+3600000);const existing={'__Host-rp_session':token};
 db.prepare('INSERT INTO member_rewards VALUES(?,?,?,?,?,?,?,?)').run('old-award','existing','correction:park','correction','park',15,'2026-12-12',1);
 a=await request('/google/options',{intent:'link'},existing);assert.equal((await request('/google/verify',{credential:await sign(a.data.nonce)},existing)).status,409);
 a=await request('/google/options',{intent:'link'},existing);assert.equal((await request('/google/verify',{credential:await sign(a.data.nonce,'subject-two')},existing)).data.linked,true);assert.equal((await me(existing)).data.stats.points,15);

@@ -89,7 +89,7 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
       if(!(await limited(request,env,hashIp,'register',3,DAY)))return fail('rate_limited',429);
       const id=crypto.randomUUID(),recoveryCode='RP-'+random(),session=await newSession(env,id);
       await env.DB.batch([env.DB.prepare('INSERT INTO members(id,alias,recovery_hash,created_at) VALUES(?,?,?,?)').bind(id,'Explorer',await digest(recoveryCode),Date.now()),env.DB.prepare('INSERT INTO member_google_identities(subject,member_id) VALUES(?,?)').bind(subject,id),session.statement]);
-      return reply({ok:true,recoveryCode},200,[cookie(SESSION,session.token,30*86400),cookie(GOOGLE_FLOW,'',0)]);
+      return reply({ok:true},200,[cookie(SESSION,session.token,30*86400),cookie(GOOGLE_FLOW,'',0)]);
     }catch{return fail('invalid_google',401);}
   }
   if(path==='/api/member/logout'&&request.method==='POST') {

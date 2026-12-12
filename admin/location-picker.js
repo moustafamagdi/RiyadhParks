@@ -18,7 +18,7 @@ function adminLocationPicker(initial, onChange) {
     wrap.append(help,box,center,reset,status);
     if (!window.L) { status.textContent='تعذر تحميل الخريطة. أعد تحميل الصفحة.'; return; }
     map=L.map(box,{center:[initial.lat,initial.lng],zoom:16,scrollWheelZoom:false,maxBounds:[[23.9,46],[25.3,47.6]],maxBoundsViscosity:1});
-    L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:'Tiles &copy; Esri',maxZoom:19}).addTo(map);
+    window.RPMaps.attach(map);
     let selected={lat:initial.lat,lng:initial.lng};
     const marker=L.marker(selected,{draggable:true,title:'اسحب لتعديل مكان الحديقة',alt:'دبوس موقع الحديقة'}).addTo(map);
     function select(p) {

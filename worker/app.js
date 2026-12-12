@@ -61,7 +61,7 @@ async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) {
       if (!env.ASSETS) return json({ok:false,error:'unavailable'}, 503);
       const assets = new Map([['/admin','/index.html'],['/admin/index.html','/index.html'],['/admin/parks-base.json','/parks-base.json'],['/admin/dashboard.js','/dashboard.js'],['/admin/style.css','/style.css'],['/admin/icons.js','/icons.js']]);
       assets.set('/admin/location-picker.js','/location-picker.js');
-      for(const file of ['ui.js','ui.css','locale-en.js'])assets.set('/admin/'+file,'/'+file);
+      for(const file of ['ui.js','ui.css','locale-en.js','maps.js'])assets.set('/admin/'+file,'/'+file);
       for (const file of ['leaflet.js','leaflet.css','images/marker-icon.png','images/marker-icon-2x.png','images/marker-shadow.png','images/layers.png','images/layers-2x.png']) assets.set('/admin/vendor/leaflet/'+file,'/vendor/leaflet/'+file);
       const target = assets.get(path);
       if (!target || request.method !== 'GET') return json({ok:false,error:'not_found'},404);

@@ -7,7 +7,7 @@ html[dir=ltr] .text-left{text-align:right}
 html[data-theme=dark]{background:#0b1220;color:#e2e8f0}
 html[data-theme=dark] body{background:#0b1220!important;color:#e2e8f0!important}
 html[data-theme=dark] :is(.bg-white,.bg-slate-50,.bg-slate-100,.bg-slate-200,main,header){background-color:#172235!important}
-html[data-theme=dark] [class*="bg-slate-50/"]{background-color:#172235!important}
+html[data-theme=dark] :is([class*="bg-slate-50/"],[class*="bg-white/95"]){background-color:#172235!important}
 html[data-theme=dark] :is(.bg-emerald-50,.bg-blue-50,.bg-indigo-50,.bg-teal-50,.bg-amber-50,.bg-rose-50,.bg-red-50){background-color:#203247!important}
 html[data-theme=dark] :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600){color:#e2e8f0!important}
 html[data-theme=dark] :is(.text-slate-500,.text-slate-400){color:#b3c1d3!important}
@@ -18,7 +18,7 @@ html[data-theme=dark] :is(.border,.border-b,.border-t,[class*=border-slate],.div
 html[data-theme=dark] :is(input,select,textarea){background:#101a2b!important;color:#f1f5f9!important;border-color:#52617a!important}
 html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#9eafc5!important}
 html[data-theme=dark] .rp-preferences button{background:#172235;color:#a7f3d0;border-color:#52617a}
-html[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) saturate(.65)}
+html[data-theme=dark] .leaflet-tile{filter:none!important}
 html[data-theme=dark] .leaflet-container{background:#101a2b}
 html[data-theme=dark] :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-control-zoom a,.leaflet-control-attribution){background:#172235!important;color:#e2e8f0!important}
 html[data-theme=dark] .leaflet-control-attribution a{color:#93c5fd}
@@ -27,3 +27,24 @@ html[data-theme=dark] .diff-new{background:#143c35;color:#a7f3d0}
 html[data-theme=dark] .scrollbar-thin::-webkit-scrollbar-track{background:#101a2b}
 html[data-theme=dark] .scrollbar-thin::-webkit-scrollbar-thumb{background:#52617a}
 @media(max-width:639px){.rp-preferences{width:100%;justify-content:flex-end}.rp-preferences button{flex:0 1 auto}}
+.rp-basemap-control{display:flex;gap:3px;padding:4px;border:1px solid #94a3b8;border-radius:10px;background:#fff;box-shadow:0 2px 10px #0f172a26;font:600 12px system-ui,sans-serif;direction:inherit}
+.rp-basemap-control button{border:0;background:transparent;color:#334155;padding:8px 10px;min-height:36px;border-radius:7px;cursor:pointer}
+.rp-basemap-control button[aria-pressed=true]{background:#047857;color:#fff}
+.rp-basemap-control button:focus-visible{outline:3px solid #34d399;outline-offset:1px}
+html[data-theme=dark] .rp-basemap-control{background:#101c2e;border-color:#4b607b}
+html[data-theme=dark] .rp-basemap-control button{color:#dbe7f5}
+html[data-theme=dark] .rp-basemap-control button[aria-pressed=true]{background:#047857;color:white}
+html[data-theme=dark] header{background:#101c2e!important;border-color:#34465e!important}
+html[data-theme=dark] #sidebarPanel{background:#0c1728!important}
+html[data-theme=dark] #sidebarPanel>div:first-child{background:#132238!important}
+html[data-theme=dark] #parksList article{background:#152339!important;border-color:#344963!important}
+html[data-theme=dark] #parksList article:hover{background:#1b2d46!important;border-color:#6ee7b7!important}
+html[data-theme=dark] :is(.text-slate-300,.text-slate-400,.text-slate-500){color:#b9c9dd!important}
+html[data-theme=dark] :is(.text-amber-600,.text-amber-700,.text-amber-800){color:#fcd34d!important}
+html[data-theme=dark] .text-orange-700{color:#fdba74!important}
+html[data-theme=dark] :is(.bg-orange-50,[class*="bg-amber-50/"]){background:#3d3021!important}
+html[data-theme=dark] [class*="bg-emerald-50/"]{background:#173d36!important}
+html[data-theme=dark] :is(input,select,textarea):focus{outline-color:#6ee7b7!important;border-color:#6ee7b7!important}
+html[data-theme=dark] .leaflet-control-attribution{background:#101c2eed!important;color:#cfdaea!important}
+html[data-theme=dark] .leaflet-container a{color:#a7f3d0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}}

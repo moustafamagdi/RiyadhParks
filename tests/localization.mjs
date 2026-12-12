@@ -27,9 +27,19 @@ try {
   await visitor.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   await visitor.reload();await visitor.getByRole('heading',{name:'Riyadh Parks Guide',exact:true}).waitFor();
   assert.equal(await visitor.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await visitor.locator('#map').getAttribute('data-map-palette'),'dark');
+  await visitor.getByRole('button',{name:'Map',exact:true}).first().waitFor({state:'attached'});
   await visitor.getByRole('button',{name:'Contribute',exact:true}).click();
   await visitor.getByRole('heading',{name:'Contribute to Riyadh Parks Guide'}).waitFor();
   await visitor.getByRole('button',{name:'Use my current location',exact:true}).waitFor();
+  const picker=visitor.getByRole('region',{name:'Choose the park location',exact:true});
+  await picker.getByRole('button',{name:'Satellite',exact:true}).click();
+  assert.equal(await picker.getAttribute('data-basemap'),'satellite');
+  assert.equal(await picker.getAttribute('data-map-palette'),'natural');
+  assert.ok(await picker.locator('img[src*="World_Imagery"]').count());
+  assert.equal(await picker.locator('.leaflet-tile').first().evaluate(e=>getComputedStyle(e).filter),'none','Satellite imagery must never be inverted in dark mode');
+  await picker.getByRole('button',{name:'Map',exact:true}).click();
+  assert.equal(await picker.getAttribute('data-map-palette'),'dark');
   assert.equal(await visitor.getByRole('combobox',{name:'Region',exact:true}).inputValue(),'وسط الرياض','Translated options must retain canonical Arabic values');
   const untranslated=await visitor.evaluate(()=>{
     const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const left=[];let node;
@@ -43,6 +53,9 @@ try {
   await owner.locator('#parkResults button').filter({hasText:'Al Fairouz Park'}).click();
   await owner.getByLabel('English name',{exact:true}).fill('Fairouz Garden English Demo');
   await owner.getByLabel('Description in English',{exact:true}).fill('A neighborhood park with walking paths and playgrounds.');
+  await owner.getByRole('button',{name:'Edit park location on map',exact:true}).click();
+  const ownerMap=owner.getByRole('region',{name:'Edit the park location',exact:true});
+  await ownerMap.getByRole('button',{name:'Satellite',exact:true}).click();assert.equal(await ownerMap.getAttribute('data-basemap'),'satellite');
   const saved=owner.waitForResponse(r=>r.url().endsWith('/parks/al-fairouz-awali')&&r.request().method()==='PUT');
   await owner.getByRole('button',{name:'Save changes',exact:true}).click();assert.ok((await (await saved).json()).ok);
   const overlay=await (await owner.request.get(demo.url+'/api/public/overlay')).json();

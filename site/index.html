@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="/ui.css">
   <script src="/locale-en.js"></script>
   <script src="/ui.js"></script>
+  <script src="/maps.js"></script>
   <title>دليل حدائق الرياض العامة — خريطة وفلترة وأقرب حديقة</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -394,10 +395,7 @@
       zoomControl: true
     });
 
-    L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles &copy; Esri',
-      maxZoom: 19
-    }).addTo(map);
+    window.RPMaps.attach(map);
 
     const markersLayer = L.layerGroup().addTo(map);
     const userLayer = L.layerGroup().addTo(map);

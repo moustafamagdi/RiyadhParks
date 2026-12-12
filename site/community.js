@@ -333,7 +333,7 @@
           return;
         }
         picker = L.map(mapBox, {center:[24.695,46.695],zoom:12,scrollWheelZoom:false,maxBounds:[[23.9,46.0],[25.3,47.6]],maxBoundsViscosity:1});
-        L.tileLayer('https://services.arcgisonline.com/arcgis/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {attribution:'Tiles &copy; Esri',maxZoom:19}).addTo(picker);
+        window.RPMaps.attach(picker);
         const select = latlng => {
           if (latlng.lat < 23.9 || latlng.lat > 25.3 || latlng.lng < 46 || latlng.lng > 47.6) {
             locationStatus.textContent = 'اختر مكان الحديقة داخل نطاق الرياض.';

@@ -21,6 +21,9 @@
 الموقع: |Location:\u0020
 موقعك الحالي: |Your current location:\u0020
 الخريطة|Map
+خريطة|Map
+صور أقمار صناعية|Satellite
+نوع الخريطة|Map type
 خريطة حدائق الرياض|Riyadh parks map
 كلاهما|Both
 القائمة والفلترة|List and filters

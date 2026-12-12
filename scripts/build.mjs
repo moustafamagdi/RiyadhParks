@@ -26,7 +26,7 @@ await rm(out,{recursive:true,force:true});await mkdir(out);
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
 await copyFile(resolve(root,'site/analytics.js'),resolve(out,'analytics.js'));
 const privacyHtml=await readFile(resolve(root,'site/privacy.html'),'utf8');
-await writeFile(resolve(out,'privacy.html'),privacyHtml.replace('</head>',canonicalHead('/privacy.html')+'</head>'));
+await writeFile(resolve(out,'privacy.html'),privacyHtml.replace('</head>',canonicalHead('/privacy')+'</head>'));
 for(const file of ['ui.js','ui.css','locale-en.js','maps.js']) await copyFile(resolve(root,'admin',file),resolve(out,file));
 for(const file of ['seo.js','seo.css'])await copyFile(resolve(root,'site',file),resolve(out,file));
 let overlay={};

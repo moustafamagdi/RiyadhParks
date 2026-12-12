@@ -428,3 +428,4 @@ Diriyyah Park حديقة الدرعية|Diriyah Park
 التواصل وطلبات الحذف والتصحيح|Contact, deletion and correction requests
 للاستفسار أو طلب حذف تقييم أو تصحيح بيانات، تواصل مع مشغّل الدليل، مصطفى مجدي، عبر|For questions, review deletion or data correction requests, contact the directory operator, Moustafa Magdi, at
 . أرفق مرجع المشاركة الذي يظهر بعد الإرسال إن كان متاحًا، وحدد الحديقة والبيانات المطلوب التعامل معها. لا ترسل مستندات هوية أو بيانات حساسة غير لازمة. قد نطلب معلومات محدودة للتحقق من الطلب.|. Include the reference shown after submission if available, and identify the park and information concerned. Do not send identity documents or unnecessary sensitive information. We may request limited information to verify your request.
+دليل الحدائق حسب الحي|Park directory by district

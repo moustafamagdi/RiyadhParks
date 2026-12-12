@@ -31,6 +31,10 @@ try {
   const staticPage=await browser.newPage({javaScriptEnabled:false});await staticPage.goto(origin+'/parks/'+id+'/');assert.ok((await staticPage.locator('h1').innerText()).includes('الفيروز'));await staticPage.getByRole('link',{name:'English',exact:true}).click();assert.equal(await staticPage.locator('html').getAttribute('lang'),'en');assert.equal(await staticPage.locator('h1').innerText(),'Al Fairouz Park');
   await staticPage.goto(origin+'/parks/approved-new/');assert.equal(await staticPage.locator('h1').innerText(),malicious);
   const page=await browser.newPage({viewport:{width:390,height:844}});await page.goto(origin+'/en/parks/'+id+'/');await page.getByRole('button').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  for(const width of [320,390,768])for(const prefix of ['/parks/','/en/parks/']) {
+    await page.setViewportSize({width,height:844});await page.goto(origin+prefix+id+'/');
+    const dimensions=await page.evaluate(()=>({page:document.documentElement.scrollWidth,viewport:innerWidth}));
+    assert.ok(dimensions.page<=dimensions.viewport,`Horizontal overflow at ${width}px on ${prefix}: ${JSON.stringify(dimensions)}`);
+  }
   console.log('SEO: all bilingual pages and canonical/hreflang URLs, approved overlay, safe structured data, no-JS content, language navigation, mobile layout and saved theme passed.');
 } finally {await browser?.close();if(server)await new Promise(r=>server.close(r));await rm(out,{recursive:true,force:true});}

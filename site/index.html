@@ -461,7 +461,7 @@
       } else if (state.sortBy === 'area') {
         list.sort((a, b) => (b.area || 0) - (a.area || 0));
       } else if (state.sortBy === 'name') {
-        list.sort((a, b) => (window.RPUI?.t(a.name)||a.name).localeCompare(window.RPUI?.t(b.name)||b.name,window.RPUI?.language||'ar'));
+        list.sort((a, b) => (window.RPUI?.parkValue(a,'name')||a.name).localeCompare(window.RPUI?.parkValue(b,'name')||b.name,window.RPUI?.language||'ar'));
       }
       return list;
     }
@@ -504,6 +504,7 @@
       return `https://www.google.com/maps/search/?api=1&amp;query=${Number(park.lat)},${Number(park.lng)}`;
     };
     function buildPopupHtml(park, isNearest) {
+      park=window.RPUI?.displayPark(park)||park;
       const distBadge = park.distance !== null
         ? `<span class="inline-block bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold px-2 py-0.5 rounded-full">يبعد ${park.distance.toFixed(1)} كم</span>`
         : '';
@@ -617,7 +618,7 @@
             icon,
             zIndexOffset: isNearest ? 800 : (isSelected ? 700 : 300)
           });
-          marker.bindTooltip(rpEscape(park.name), { direction: 'top', offset: [0, -12] });
+          marker.bindTooltip(rpEscape(window.RPUI?.parkValue(park,'name')||park.name), { direction: 'top', offset: [0, -12] });
         } else {
           marker = L.circleMarker([park.lat, park.lng], {
             radius: park.rating ? 7 : 5.5,
@@ -668,6 +669,7 @@
 
       const visibleList = currentFiltered.slice(0, state.listLimit);
       visibleList.forEach(park => {
+        park=window.RPUI?.displayPark(park)||park;
         const isNearest = currentNearest && currentNearest.id === park.id;
         const isSelected = state.selectedParkId === park.id;
         const card = document.createElement('article');
@@ -777,9 +779,10 @@
       if (state.userLocation && currentNearest) {
         banner.classList.remove('hidden');
         document.getElementById('userLocLabel').textContent = `(${state.userLocation.label})`;
-        document.getElementById('nearestName').textContent = currentNearest.name;
+        const localizedNearest=window.RPUI?.displayPark(currentNearest)||currentNearest;
+        document.getElementById('nearestName').textContent = localizedNearest.name;
         document.getElementById('nearestMeta').textContent =
-          `${currentNearest.district} • المسافة ${currentNearest.distance.toFixed(2)} كم • ${currentNearest.feeText}`;
+          `${localizedNearest.district} • المسافة ${currentNearest.distance.toFixed(2)} كم • ${localizedNearest.feeText}`;
         document.getElementById('nearestDirectionsLink').href = currentNearest.mapUrl;
       } else {
         banner.classList.add('hidden');

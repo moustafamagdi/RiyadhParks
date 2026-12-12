@@ -149,9 +149,10 @@
   }
   function parkSelect() {
     const sel = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
-    const names = state.parks.filter(p=>!p.id.startsWith("osm-")).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+    const names = state.parks.filter(p=>!p.id.startsWith("osm-")).sort((a, b) => (window.RPUI?.parkValue(a,'name')||a.name||'').localeCompare(window.RPUI?.parkValue(b,'name')||b.name||'',window.RPUI?.language||'ar'));
     for (const p of names) {
       const o = el('option', '', (p.name || '') + (p.district ? ' — ' + p.district : ''));
+      window.RPUI?.bind(o,()=>window.RPUI.parkValue(p,'name')+(p.district?' — '+window.RPUI.parkValue(p,'district'):''));
       o.value = p.id;
       if (p.id === currentParkId) o.selected = true;
       sel.appendChild(o);

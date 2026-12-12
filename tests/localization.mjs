@@ -19,6 +19,10 @@ try {
   assert.equal(await visitor.locator('#searchInput').inputValue(),'Fairouz');
   const missing=await visitor.evaluate(()=>state.parks.flatMap(p=>['name','district','description','hoursText','feeText'].filter(k=>/[\u0600-\u06ff]/.test(window.RPUI.english(p[k]))).map(k=>({id:p.id,key:k,value:window.RPUI.english(p[k])}))));
   assert.deepEqual(missing,[],'Every base park must have English presentation content');
+  assert.deepEqual(await visitor.evaluate(()=>[
+    RPUI.parkValue({description:'وصف متكرر',descriptionEn:'First translation'},'description'),
+    RPUI.parkValue({description:'وصف متكرر',descriptionEn:'Second translation'},'description'),
+  ]),['First translation','Second translation'],'Per-park translations must not affect another park sharing the same original text');
   await visitor.locator('#themeToggle').click();
   await visitor.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   await visitor.reload();await visitor.getByRole('heading',{name:'Riyadh Parks Guide',exact:true}).waitFor();

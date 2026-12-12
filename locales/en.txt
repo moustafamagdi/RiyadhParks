@@ -227,6 +227,8 @@
 تفاصيل التغيير|Change details
 قبل|Before
 بعد|After
+المسافة|Distance
+يبعد |Distance: \u0020
 تم التراجع عنه|Rolled back
 تراجع|Roll back
 التراجع عن هذا التغيير المنشور؟|Roll back this published change?

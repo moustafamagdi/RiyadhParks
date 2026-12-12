@@ -196,7 +196,7 @@ function setupEditor() {
     for (const p of matches) {
       const btn = el('button', 'w-full text-right px-2 py-2 hover:bg-emerald-50 rounded-lg flex items-center justify-between gap-2');
       const tx = el('div');
-      tx.appendChild(el('div', 'text-sm font-bold text-slate-800', p.name));
+      const nameNode=el('div', 'text-sm font-bold text-slate-800', p.name);window.RPUI?.bind(nameNode,()=>window.RPUI.parkValue(p,'name'));tx.appendChild(nameNode);
       tx.appendChild(el('div', 'text-[11px] text-slate-500', (p.district || '') + ' • ' + (p.region || '')));
       btn.appendChild(tx);
       if (overlay.overrides[p.id]) btn.appendChild(el('span', 'text-[10px] font-bold bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded-full', 'معدّلة'));
@@ -217,7 +217,7 @@ function openEditor(id) {
   const version = overlay.version;
   if (!base) { panel.appendChild(el('p', 'text-sm text-red-600', 'حديقة غير معروفة')); return; }
 
-  panel.appendChild(el('h3', 'text-sm font-bold text-slate-900', 'تعديل: ' + base.name));
+  const editorTitle=el('h3', 'text-sm font-bold text-slate-900', 'تعديل: ' + base.name);window.RPUI?.bind(editorTitle,()=>window.RPUI.t('تعديل: ')+window.RPUI.parkValue(base,'name'));panel.appendChild(editorTitle);
   panel.appendChild(el('p','text-xs text-slate-600','معرّف الحديقة: '+id));
   const edited = {};
   const form = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-3');

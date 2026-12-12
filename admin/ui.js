@@ -46,8 +46,8 @@
     }
     return result.replace(/([\d,.]+)\s*م²/g,'$1 m²').replace(/([\d.]+)\s*كم/g,'$1 km').replace(/([\d.]+)\s*ريال/g,'SAR $1').replace(/السبت:/g,'Saturday:').replace(/(\d)\s*ص(?=\s|$|[)–—])/g,'$1 AM').replace(/(\d)\s*م(?=\s|$|[)–—])/g,'$1 PM');
   }
-  const texts=new WeakMap(), attributes=new WeakMap();
-  const ignored=node=>node.parentElement?.closest('script,style,textarea,[data-original-content],.rp-preferences');
+  const texts=new WeakMap(), attributes=new WeakMap(), bound=new WeakMap();
+  const ignored=node=>node.parentElement?.closest('script,style,textarea,[data-original-content],[data-localized-content],.rp-preferences');
   function translateText(node) {
     if(ignored(node))return;
     const old=texts.get(node), current=node.nodeValue;
@@ -56,6 +56,7 @@
     texts.set(node,{source,output});if(current!==output)node.nodeValue=output;
   }
   function translateElement(element) {
+    if(bound.has(element)){const value=String(bound.get(element)());if(element.textContent!==value)element.textContent=value;return;}
     if(element.closest('script,style,textarea,[data-original-content],.rp-preferences'))return;
     const saved=attributes.get(element)||{};
     for(const key of ['title','placeholder','aria-label','alt']) {
@@ -85,10 +86,10 @@
   const nativeConfirm=window.confirm.bind(window);window.confirm=message=>nativeConfirm(language==='en'?english(message):message);
   window.RPUI={
     get language(){return language;},get theme(){return theme;},english,t:value=>language==='en'?english(value):String(value??''),
-    registerParks(parks){
-      for(const park of parks) for(const key of ['name','district','description','hoursText','feeText']) if(park[key]&&park[key+'En']) phrases.set(park[key],park[key+'En']);
-      rebuild();translate();
-    },
+    parkValue(park,key){return language==='en'?(park?.[key+'En']||english(park?.[key])):String(park?.[key]??'');},
+    displayPark(park){if(language!=='en')return park;const copy={...park};for(const key of ['name','district','description','hoursText','feeText'])copy[key]=this.parkValue(park,key);return copy;},
+    bind(element,render){element.dataset.localizedContent='';bound.set(element,render);translateElement(element);return element;},
+    registerParks(){translate();},
     refresh:translate,
   };
   function boot() {

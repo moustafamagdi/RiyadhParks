@@ -94,10 +94,11 @@
     refresh:translate,
   };
   function boot() {
-    const toolbar=document.createElement('nav');toolbar.className='rp-preferences';toolbar.setAttribute('aria-label','Language and appearance');
-    langButton=document.createElement('button');themeButton=document.createElement('button');
+    let toolbar=document.querySelector('.rp-preferences');
+    if(!toolbar){toolbar=document.createElement('nav');toolbar.className='rp-preferences';const header=document.querySelector('header');if(header)header.append(toolbar);else(document.querySelector('main')||document.body).prepend(toolbar);}
+    toolbar.setAttribute('aria-label','Language and appearance');
+    langButton=toolbar.querySelector('#languageToggle')||document.createElement('button');themeButton=toolbar.querySelector('#themeToggle')||document.createElement('button');
     langButton.type=themeButton.type='button';langButton.id='languageToggle';themeButton.id='themeToggle';toolbar.append(langButton,themeButton);
-    const header=document.querySelector('header');if(header)header.append(toolbar);else(document.querySelector('main')||document.body).prepend(toolbar);
     langButton.onclick=()=>{
       language=language==='en'?'ar':'en';write('rp-language',language);
       const url=new URL(location.href);url.searchParams.set('lang',language);history.replaceState(null,'',url);

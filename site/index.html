@@ -23,6 +23,9 @@
       z-index: 1;
     }
     @media (max-width: 1023px) {
+      #filtersBody:not([data-expanded="true"]) { display: none; }
+      #parksList:empty { min-height: 100svh; }
+      #boundsToggleBtn:not([data-visible="true"]) { display: none; }
       #mapPanel.map-only { display: flex; }
       #mapPanel.map-only #map { flex: 1; height: auto; min-height: clamp(330px, 56svh, 430px); }
     }
@@ -925,6 +928,7 @@
 
     function setFiltersExpanded(expanded) {
       state.filtersExpanded = expanded;
+      document.getElementById('filtersBody').dataset.expanded = String(expanded);
       document.getElementById('filtersBody').classList.toggle('hidden', !expanded);
       document.getElementById('toggleFiltersBtn').setAttribute('aria-expanded', String(expanded));
     }
@@ -1143,6 +1147,7 @@
       sidebarPanel.classList.toggle('hidden', !desktopLayout.matches && view === 'map');
       sidebarPanel.classList.toggle('flex', desktopLayout.matches || view !== 'map');
       boundsToggle.hidden = !visible;
+      boundsToggle.dataset.visible = String(visible);
       if (visible) {
         map.invalidateSize({ pan: false });
         if (pendingLocationFit && refresh) {

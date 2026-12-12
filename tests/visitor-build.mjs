@@ -28,6 +28,18 @@ try {
   const mapUrl=html.match(/src="(\/assets\/map\.[^"]+\.js)"/)[1];const mapCode=await readFile(resolve(dist,mapUrl.slice(1)),'utf8');
   assert.ok(!mapCode.includes('liveReviews'));assert.ok(Buffer.byteLength(mapCode)<650000,'Unused legacy review bodies must not return to the map bundle');
   browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  const cold=await browser.newPage({viewport:{width:390,height:844}});
+  await cold.addInitScript(()=>{window.testShifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.testShifts.push({value:e.value,sources:e.sources.map(s=>({node:s.node?.id||s.node?.tagName,from:s.previousRect.toJSON(),to:s.currentRect.toJSON()}))});}).observe({type:'layout-shift',buffered:true});});
+  await cold.route(/arcgisonline\.com|overpass|openstreetmap\.org/,r=>r.abort());
+  let releaseMap;const mapGate=new Promise(r=>releaseMap=r);
+  await cold.route('**/assets/map.*.js',async r=>{await mapGate;await r.continue();});
+  const coldNavigation=cold.goto(origin,{waitUntil:'domcontentloaded'});
+  await cold.waitForFunction(()=>performance.getEntriesByType('paint').length>0&&document.getElementById('parksList'));
+  const before=await cold.locator('#parksList').evaluate(el=>el.getBoundingClientRect().top);
+  releaseMap();await coldNavigation;await cold.locator('#parksList article').first().waitFor();
+  const after=await cold.locator('#parksList').evaluate(el=>el.getBoundingClientRect().top);
+  assert.ok(Math.abs(after-before)<10,`Deferred initialization moved the park list by ${after-before}px`);
+  const shifts=await cold.evaluate(()=>window.testShifts);assert.ok(shifts.reduce((a,b)=>a+b.value,0)<0.1,'Cold-load layout must remain stable: '+JSON.stringify(shifts));await cold.close();
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(15000);
   const errors=[],externalCode=[],tiles=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(['script','stylesheet'].includes(r.resourceType())&&!r.url().startsWith(origin)&&!r.url().includes('challenges.cloudflare.com'))externalCode.push(r.url());if(r.url().includes('arcgisonline.com'))tiles.push(r.url());});
   await page.route('https://challenges.cloudflare.com/**',r=>r.fulfill({contentType:'text/javascript',body:"window.turnstile={render(n,o){n.textContent='Local test challenge';o.callback('local-synthetic-challenge');return 0},remove(){},reset(){}}"}));
@@ -47,7 +59,7 @@ try {
   const picker=page.getByRole('region',{name:'Choose the park location',exact:true});await picker.getByRole('button',{name:'Satellite',exact:true}).click();assert.equal(await picker.getAttribute('data-map-palette'),'natural');
   assert.ok(await page.getByRole('button',{name:'Use my current location',exact:true}).isVisible());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await page.goto(origin+'/?park=al-fairouz-awali&lang=en');await page.locator('.leaflet-popup-content').getByRole('heading',{name:'Al Fairouz Park',exact:true}).waitFor();
+  await page.goto(origin+'/?park=al-fairouz-awali&lang=en');await page.locator('.leaflet-popup-content').getByRole('heading',{name:'Al Fairouz Park',exact:true}).last().waitFor();
   assert.deepEqual(errors,[]);assert.deepEqual(externalCode,[]);
   console.log('Production visitor build: local deferred assets, compiled styles, stable SVGs, lazy mobile basemap, map deep links, bilingual search, themes and contribution pin picker passed.');
 } finally {await browser?.close();await new Promise(r=>server.close(r));await demo.close();}

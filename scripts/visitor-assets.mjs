@@ -14,6 +14,7 @@ export async function optimizeVisitor({html,root,out}) {
     return declaration+JSON.stringify(parks).replaceAll('<','\\u003c')+';';
   });
   if(catalogMatches!==1)throw Error('Expected one embedded visitor catalogue.');
+  html=html.replace('</header>','<nav class="rp-preferences" aria-label="اللغة والمظهر"><button type="button" id="languageToggle">English</button><button type="button" id="themeToggle" aria-pressed="false">☾ الوضع الداكن</button></nav></header>');
   const assets=resolve(out,'assets');await mkdir(assets,{recursive:true});
   const emit=async(name,extension,contents)=>{
     const hash=createHash('sha256').update(contents).digest('hex').slice(0,12),path=`/assets/${name}.${hash}.${extension}`;

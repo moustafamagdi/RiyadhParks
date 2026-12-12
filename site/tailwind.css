@@ -1,3 +1,4 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+i[data-lucide] { display: inline-block; vertical-align: middle; flex-shrink: 0; }

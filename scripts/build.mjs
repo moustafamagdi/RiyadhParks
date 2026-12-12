@@ -39,6 +39,8 @@ if(process.env.RP_SEO_OVERLAY==='true') {
   overlay=await response.json();if(overlay.ok!==true||!overlay.overrides||!Array.isArray(overlay.addedParks))throw Error('Invalid public SEO overlay.');
 }
 const {parks:seoParks}=await buildSeo({root,out,api,overlay});
+html=html.replace(/(<span id="headerCountBadge"[^>]*>)[^<]*/,`$1${seoParks.length} من ${seoParks.length} حديقة`);
+html=html.replace(/(<span id="resultsSummary"[^>]*>)[^<]*/,`$1عرض ${seoParks.length} حديقة مطابقة`);
 html=html.replace('</head>',`<script>window.RP_SEO_IDS=new Set(${js(seoParks.map(p=>p.id))});</script></head>`);
 await writeFile(resolve(out,'index.html'),html);
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n');

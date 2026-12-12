@@ -16,13 +16,16 @@ const marker='window.RP_API_BASE = ""; window.RP_SITE_KEY = ""; window.RP_PRIVAC
 if(html.split(marker).length!==2) throw Error('Expected exactly one visitor configuration marker.');
 const js=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 html=html.replace(marker,`window.RP_API_BASE = ${js(api)}; window.RP_SITE_KEY = ${js(enabled?key:'')}; window.RP_PRIVACY_URL = ${js(enabled?privacy:'')};`);
+const canonicalHead=path=>`<link rel="canonical" href="https://riyadhparks.com${path}"><script>if(['riyadhparks.pages.dev','www.riyadhparks.com'].includes(location.hostname))location.replace('https://riyadhparks.com'+location.pathname+location.search+location.hash);</script>`;
+html=html.replace('</head>',canonicalHead('/')+'</head>');
 html=html.replace('</body>','<footer style="text-align:center;padding:16px"><a href="/privacy.html">إشعار الخصوصية والتواصل</a></footer></body>');
 const out=resolve(root,'dist');
 await rm(out,{recursive:true,force:true});await mkdir(out);
 await writeFile(resolve(out,'index.html'),html);
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
 await copyFile(resolve(root,'site/analytics.js'),resolve(out,'analytics.js'));
-await copyFile(resolve(root,'site/privacy.html'),resolve(out,'privacy.html'));
+const privacyHtml=await readFile(resolve(root,'site/privacy.html'),'utf8');
+await writeFile(resolve(out,'privacy.html'),privacyHtml.replace('</head>',canonicalHead('/privacy.html')+'</head>'));
 for(const file of ['ui.js','ui.css','locale-en.js','maps.js']) await copyFile(resolve(root,'admin',file),resolve(out,file));
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n');
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);

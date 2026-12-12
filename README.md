@@ -1,6 +1,8 @@
 # RiyadhParks — دليل حدائق الرياض
 
-الموقع: https://riyadhparks.pages.dev/ · لوحة المالك: https://riyadhparks-community.moustafa-magdi.workers.dev/admin · [إشعار الخصوصية والتواصل](https://riyadhparks.pages.dev/privacy.html).
+الموقع: https://riyadhparks.com/ · لوحة المالك: https://admin.riyadhparks.com/admin · [إشعار الخصوصية والتواصل](https://riyadhparks.com/privacy.html).
+
+واجهة الزوار الأساسية على `riyadhparks.com`؛ نسخة `www` وواجهة Pages القديمة تحوّلان الزائر داخل المتصفح مع الحفاظ على المسار واللغة. لوحة الإدارة على `admin.riyadhparks.com` خلف Cloudflare Access بنفس سياسة بريد المالك، والـAPI العام يظل على عنوان Worker. إعدادات DNS وPages وTurnstile تُدار على حساب Cloudflare.
 
 ## إحصائيات الاستخدام
 

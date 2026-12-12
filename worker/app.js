@@ -31,6 +31,7 @@ export function createApp({ verifyAdmin, verifyVisitor = verifyTurnstile }) {
 async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/' && ['GET','HEAD'].includes(request.method)) return Response.redirect(new URL('/admin'+url.search,url),302);
   const cors = path.startsWith('/api/admin/') || path === '/admin' || path.startsWith('/admin/') ? {} : corsHeaders(env);
 
   const adminPath = path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin/');

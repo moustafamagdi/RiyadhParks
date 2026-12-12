@@ -634,7 +634,7 @@
             fillOpacity: 0.9
           });
         }
-        marker.bindPopup(buildPopupHtml(park, isNearest));
+        marker.bindPopup(buildPopupHtml(park, isNearest), { autoPanPaddingTopLeft: [12, 62], autoPanPaddingBottomRight: [12, 24] });
 
         marker.on('click', () => {
           window.RPAnalytics?.track('park_open',park.id);

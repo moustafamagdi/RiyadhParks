@@ -12,7 +12,7 @@ const day=()=>new Date(Date.now()+10800000).toISOString().slice(0,10);
 export async function currentMember(request,env) {
   if(env.MEMBERS_ENABLED!=='true')return null;
   const token=readCookie(request,SESSION);if(!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
-  return env.DB.prepare('SELECT m.id,m.alias,m.created_at,s.created_at AS authenticated_at FROM member_sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash=? AND s.expires_at>?').bind(await digest(token),Date.now()).first();
+  return env.DB.prepare('SELECT m.id,m.alias,m.leaderboard_visible,m.created_at,s.created_at AS authenticated_at FROM member_sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash=? AND s.expires_at>?').bind(await digest(token),Date.now()).first();
 }
 
 async function limited(request,env,hashIp,bucket,max,span) {
@@ -33,7 +33,7 @@ async function profile(env,member) {
   const stats=totals.results[0],badges=[];
   if(stats.accepted>0)badges.push('first');if(stats.corrections>=5)badges.push('observer');if(stats.parks>=3)badges.push('mapper');if(stats.reviews>=5)badges.push('reviewer');
   const next=stats.points<50?50:stats.points<150?150:null,level=stats.points<50?'explorer':stats.points<150?'contributor':'expert';
-  return {ok:true,member:{id:member.id,alias:member.alias},stats,badges,level,next,submissions:history.results};
+  return {ok:true,member:{id:member.id,alias:member.alias,leaderboardVisible:member.leaderboard_visible===1},stats,badges,level,next,submissions:history.results};
 }
 
 export async function handleMemberRequest(request,env,{verifyVisitor,createSubmission,hashIp,verifyGoogle=verifyGoogleToken}) {
@@ -42,6 +42,28 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
   const expectedOrigin=env.SITE_ORIGIN||url.origin;
   if(!['GET','HEAD'].includes(request.method)&&request.headers.get('Origin')!==expectedOrigin)return fail('forbidden',403);
   const member=await currentMember(request,env);
+  if(path==='/api/member/leaderboard'&&request.method==='GET'){
+    const period=url.searchParams.get('period')||'month';if(!['month','all'].includes(period))return fail('invalid_request');
+    const through=day(),from=period==='month'?through.slice(0,7)+'-01':'0000-01-01';
+    const {results}=await env.DB.prepare(`WITH totals AS (
+      SELECT m.id,m.alias,SUM(r.points) AS points,COUNT(*) AS contributions FROM members m
+      JOIN member_rewards r ON r.member_id=m.id WHERE m.leaderboard_visible=1 AND r.active=1 AND r.day>=? AND r.day<=?
+      GROUP BY m.id HAVING SUM(r.points)>0
+    ), ranked AS (SELECT *,RANK() OVER(ORDER BY points DESC) AS rank,COUNT(*) OVER() AS participants FROM totals)
+    SELECT alias,points,contributions,rank,participants FROM ranked ORDER BY rank,alias COLLATE NOCASE,id LIMIT 20`).bind(from,through).all();
+    return reply({ok:true,period,from:period==='month'?from:null,through,participants:results[0]?.participants||0,entries:results.map(({participants,...entry})=>entry)});
+  }
+  if(path==='/api/member/leaderboard'&&request.method==='PATCH'){
+    if(!member)return fail('login_required',401);
+    const body=await bodyOf(request);if(!body||typeof body.visible!=='boolean'||Object.keys(body).some(k=>!['alias','visible'].includes(k)))return fail('invalid_request');
+    // Opting out always succeeds, even if the form's nickname is invalid.
+    if(!body.visible){await env.DB.prepare('UPDATE members SET leaderboard_visible=0 WHERE id=?').bind(member.id).run();return reply({ok:true});}
+    const alias=typeof body.alias==='string'?body.alias.normalize('NFC').trim().replace(/\s+/gu,' '):'';
+    if(!/^[\p{L}\p{M}\p{N} -]{3,30}$/u.test(alias)||!/[\p{L}\p{N}]/u.test(alias)||alias.replace(/[^\p{N}]/gu,'').length>=6)return fail('invalid_alias');
+    try{await env.DB.prepare('UPDATE members SET alias=?,leaderboard_visible=1 WHERE id=?').bind(alias,member.id).run();}
+    catch(error){if(/UNIQUE constraint failed/i.test(String(error)))return fail('alias_taken',409);throw error;}
+    return reply({ok:true});
+  }
   const googleEnabled=env.GOOGLE_ENABLED==='true'&&/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(env.GOOGLE_CLIENT_ID||'');
   if(path==='/api/member/me'&&request.method==='GET'){
     const google={enabled:googleEnabled,...(googleEnabled?{clientId:env.GOOGLE_CLIENT_ID,linked:!!(member&&await env.DB.prepare('SELECT subject FROM member_google_identities WHERE member_id=?').bind(member.id).first())}:{})};

@@ -85,8 +85,10 @@ CREATE TABLE IF NOT EXISTS analytics_daily (
 CREATE TABLE IF NOT EXISTS members (
   id TEXT PRIMARY KEY,
   alias TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  leaderboard_visible INTEGER NOT NULL DEFAULT 0 CHECK(leaderboard_visible IN (0,1))
 );
+CREATE UNIQUE INDEX IF NOT EXISTS member_public_alias ON members(lower(alias)) WHERE leaderboard_visible=1;
 CREATE TABLE IF NOT EXISTS member_sessions (
   token_hash TEXT PRIMARY KEY,
   member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,

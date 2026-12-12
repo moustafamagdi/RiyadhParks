@@ -1,5 +1,7 @@
 # RiyadhParks — دليل حدائق الرياض
 
+الموقع: https://riyadhparks.pages.dev/ · لوحة المالك: https://riyadhparks-community.moustafa-magdi.workers.dev/admin · [إشعار الخصوصية والتواصل](https://riyadhparks.pages.dev/privacy.html).
+
 النسخة الكاملة: واجهة عربية للزوار على **Cloudflare Pages**، وواجهة API ولوحة إدارة على **Cloudflare Workers**، وقاعدة بيانات **D1**. GitHub هو مصدر الكود. لا توجد أسرار أو بيانات إنتاج في المستودع.
 
 ## الملفات

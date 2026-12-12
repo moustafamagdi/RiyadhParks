@@ -15,9 +15,11 @@ const marker='window.RP_API_BASE = ""; window.RP_SITE_KEY = ""; window.RP_PRIVAC
 if(html.split(marker).length!==2) throw Error('Expected exactly one visitor configuration marker.');
 const js=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 html=html.replace(marker,`window.RP_API_BASE = ${js(api)}; window.RP_SITE_KEY = ${js(enabled?key:'')}; window.RP_PRIVACY_URL = ${js(enabled?privacy:'')};`);
+html=html.replace('</body>','<footer style="text-align:center;padding:16px"><a href="/privacy.html">إشعار الخصوصية والتواصل</a></footer></body>');
 const out=resolve(root,'dist');
 await rm(out,{recursive:true,force:true});await mkdir(out);
 await writeFile(resolve(out,'index.html'),html);
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
+await copyFile(resolve(root,'site/privacy.html'),resolve(out,'privacy.html'));
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n');
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);

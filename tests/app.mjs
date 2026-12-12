@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright-core';
+import {readFile,writeFile} from 'node:fs/promises';
 import {startProject} from './local-project.mjs';
 execFileSync(process.execPath,['scripts/build.mjs','--preview'],{cwd:new URL('../',import.meta.url),env:{...process.env,RP_MEMBERS_ENABLED:'true',RP_API_BASE:'https://local.example.invalid',RP_SITE_KEY:'local-fixture',RP_SUBMISSIONS_ENABLED:'true',RP_PRIVACY_URL:'https://local.example.invalid/privacy.html'},stdio:'pipe'});
 const demo=await startProject(0,{members:true,built:true}),origin=demo.url.replace('127.0.0.1','localhost');
@@ -26,6 +27,15 @@ try{
  await page.evaluate(()=>fetch('/api/member/logout',{method:'POST'}));await cdp.send('WebAuthn.removeVirtualAuthenticator',{authenticatorId});({authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options}));
  const recovered=await page.evaluate(async code=>{const send=async(p,b)=>fetch('/api/member/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());const a=await send('recover/options',{recoveryCode:code});return send('recover/verify',{response:await RPPasskeys.startRegistration({optionsJSON:a.options})});},result.recoveryCode);assert.equal(recovered.ok,true,JSON.stringify(recovered));assert.notEqual(recovered.recoveryCode,result.recoveryCode);
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:20000});
+ assert.notEqual(await page.locator('#rpInstall').innerText(),'تحديث متاح');
+ const swPath=new URL('../dist/sw.js',import.meta.url),originalSW=await readFile(swPath,'utf8');
+ await page.evaluate(()=>window.testDraftMarker='preserved');
+ try{
+   await writeFile(swPath,originalSW.replace('rp-public-','rp-public-update-test-'));
+   await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+   await page.getByRole('button',{name:'تحديث متاح',exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.testDraftMarker),'preserved');
+   page.once('dialog',d=>d.accept());await Promise.all([page.waitForNavigation(),page.locator('#rpInstall').click()]);assert.equal(await page.evaluate(()=>window.testDraftMarker),undefined);
+ }finally{await writeFile(swPath,originalSW);}
  const cached=await page.evaluate(async()=>{const list=[];for(const name of await caches.keys())for(const r of await(await caches.open(name)).keys())list.push(r.url);return list;});assert.ok(cached.some(s=>s===origin+'/'));assert.ok(cached.every(s=>!s.includes('/api/')&&!s.includes('passkeys.')));
  await context.setOffline(true);await page.reload();await page.locator('#parksList article').first().waitFor();await page.locator('#rpFavorites').click();await page.locator('.rp-app-favorite').waitFor();assert.match(await page.locator('.rp-app-dialog').innerText(),/Local|حديقة|Park/);
  assert.deepEqual(errors,[]);console.log('App: real WebAuthn signatures verified in workerd, login, recovery rotation, private profile UI, persisted favorites, public-only SW cache and offline catalogue passed.');

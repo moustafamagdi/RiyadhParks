@@ -1,0 +1,406 @@
+/**
+ * RiyadhParks community module (private test stage).
+ * Adds: moderated visitor submissions (corrections / new parks / reviews)
+ * and applies the approved overlay (admin edits, added parks, visitor reviews)
+ * on top of the embedded base data. Degrades silently when the API is down.
+ *
+ * Loaded AFTER the main inline script; uses its globals: state, renderAll,
+ * FEATURE_DEFS, showToast.
+ */
+(function () {
+  'use strict';
+  const API = (window.RP_API_BASE || '').replace(/\/+$/, '');
+  const TURNSTILE = window.RP_SITE_KEY || '';
+  let widget = null, challenge = '', widgetLoader;
+  const REGIONS = ['وسط الرياض', 'شمال الرياض', 'جنوب الرياض', 'شرق الرياض', 'غرب الرياض'];
+  const FEATURE_KEYS = (typeof FEATURE_DEFS !== 'undefined' ? FEATURE_DEFS : []).map(f => f.key);
+  const FEATURE_LABELS = Object.fromEntries((typeof FEATURE_DEFS !== 'undefined' ? FEATURE_DEFS : []).map(f => [f.key, f.label]));
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  function notify(msg) {
+    if (typeof showToast === 'function') showToast(msg);
+  }
+
+  /* ---------------- overlay ---------------- */
+  async function applyOverlay() {
+    if (typeof state === 'undefined') return;
+    let ov;
+    try {
+      const res = await fetch(API + '/api/public/overlay');
+      ov = await res.json();
+      if (!ov.ok) return;
+    } catch { return; } // API unavailable: site keeps working on embedded data
+
+    for (const p of state.parks) {
+      const delta = ov.overrides[p.id];
+      if (delta) { Object.assign(p, delta); if ('district' in delta) p.districtKey=delta.district; }
+    }
+    for(const p of state.parks) p.visitorRating=ov.visitorRatings?.[p.id]||null;
+    for (const np of ov.addedParks || []) {
+      if (state.parks.some(p => p.id === np.id)) continue;
+      state.parks.push({
+        rating: null, reviews: null, hours24: false, isFree: null, familyFriendly: null, feeText:'رسوم الدخول غير مؤكدة', hoursText:'المواعيد غير مؤكدة',
+        features: [], description: '', mapUrl: '', area: null, nameEn: '', fenced: null, surface: null,
+        ...np,visitorRating:ov.visitorRatings?.[np.id]||null,
+      });
+    }
+    if (typeof renderAll === 'function') { populateDistrictSelect(); renderAll(); }
+  }
+
+  /* ---------------- modal ---------------- */
+  let modal, tabsBar, bodyEl, currentParkId = null;
+
+  function buildModal() {
+    modal = el('div', 'hidden fixed inset-0 z-[1000] flex items-end sm:items-center justify-center p-0 sm:p-4');
+    const backdrop = el('div', 'absolute inset-0 bg-slate-900/50');
+    backdrop.addEventListener('click', closeModal);
+    const panel = el('div', 'relative bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92svh] overflow-y-auto');
+
+    const head = el('div', 'sticky top-0 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-10');
+    const title = el('h2', 'text-sm font-bold text-slate-900', 'شارك معلومة مع دليل حدائق الرياض');
+    const closeBtn = el('button', 'text-slate-400 hover:text-slate-600 p-1');
+    closeBtn.innerHTML = '<i data-lucide="x" class="w-5 h-5"></i>';
+    closeBtn.addEventListener('click', closeModal);
+    head.appendChild(title); head.appendChild(closeBtn);
+
+    tabsBar = el('div', 'flex gap-1 px-4 pt-3');
+    const tabs = [
+      ['correction', 'تصحيح معلومة'],
+      ['new_park', 'إضافة حديقة'],
+      ['review', 'تقييم حديقة'],
+    ];
+    for (const [key, label] of tabs) {
+      const b = el('button', 'rp-tab text-xs font-bold px-3 py-1.5 rounded-lg border transition', label);
+      b.dataset.tab = key;
+      b.type = 'button';
+      b.addEventListener('click', () => showTab(key));
+      tabsBar.appendChild(b);
+    }
+
+    bodyEl = el('div', 'px-4 py-4');
+    panel.setAttribute('role','dialog'); panel.setAttribute('aria-modal','true'); panel.setAttribute('aria-label',title.textContent);
+    closeBtn.setAttribute('aria-label','إغلاق'); closeBtn.id='rpClose';
+    panel.appendChild(head);
+    panel.appendChild(tabsBar);
+    panel.appendChild(bodyEl);
+    modal.appendChild(backdrop);
+    modal.appendChild(panel);
+    document.body.appendChild(modal);
+  }
+
+  function clearChallenge() { if (widget !== null) window.turnstile?.remove(widget); widget = null; challenge = ''; }
+  let lastFocus;
+  function showTab(key) {
+    clearChallenge();
+    tabsBar.querySelectorAll('.rp-tab').forEach(b => {
+      const on = b.dataset.tab === key;
+      b.className = 'rp-tab text-xs font-bold px-3 py-1.5 rounded-lg border transition ' +
+        (on ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300');
+    });
+    bodyEl.textContent = '';
+    if (key === 'correction') bodyEl.appendChild(correctionForm());
+    else if (key==='new_park') bodyEl.appendChild(newParkForm());
+    else bodyEl.appendChild(reviewForm());
+    if (window.lucide) lucide.createIcons();
+    mountChallenge();
+  }
+
+  function openModal(tab, parkId) {
+    lastFocus = document.activeElement;
+    currentParkId = parkId || null;
+    modal.classList.remove('hidden');
+    for (const child of document.body.children) if (child !== modal && ['HEADER','MAIN'].includes(child.tagName)) child.inert=true;
+    document.body.style.overflow = 'hidden';
+    showTab(tab || (parkId ? 'correction' : 'new_park'));
+    document.getElementById('rpClose').focus();
+  }
+  function closeModal() {
+    clearChallenge();
+    modal.classList.add('hidden');
+    for (const child of document.body.children) if (child !== modal && ['HEADER','MAIN'].includes(child.tagName)) child.inert=false;
+    lastFocus?.focus();
+    document.body.style.overflow = '';
+  }
+
+  /* ---------------- shared form bits ---------------- */
+  function field(labelText, input) {
+    const wrap = el('label', 'block');
+    const caption=el('span','block text-xs font-bold text-slate-600 mb-1',labelText);
+    wrap.appendChild(caption);
+    if (['INPUT','SELECT','TEXTAREA'].includes(input.tagName)) input.setAttribute('aria-label',labelText);
+    wrap.appendChild(input);
+    return wrap;
+  }
+  function textIn(ph, type = 'text') {
+    const i = el('input', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500');
+    i.type = type;
+    if (ph) i.placeholder = ph;
+    return i;
+  }
+  function parkSelect() {
+    const sel = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
+    const names = state.parks.filter(p=>!p.id.startsWith("osm-")).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+    for (const p of names) {
+      const o = el('option', '', (p.name || '') + (p.district ? ' — ' + p.district : ''));
+      o.value = p.id;
+      if (p.id === currentParkId) o.selected = true;
+      sel.appendChild(o);
+    }
+    return sel;
+  }
+  function honeypot() {
+    const wrap = el('div', 'hidden');
+    wrap.setAttribute('aria-hidden', 'true');
+    const i = el('input');
+    i.type = 'text'; i.name = 'website'; i.tabIndex = -1; i.autocomplete = 'off';
+    wrap.appendChild(i);
+    return { wrap, input: i };
+  }
+  function submitBtn(label) {
+    const b = el('button', 'w-full inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition');
+    b.type = 'submit';
+    b.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i>';
+    b.appendChild(el('span', '', label));
+    return b;
+  }
+  function privacyNote() {
+    const p=el('p','text-xs text-slate-600 leading-relaxed','');
+    p.append(el('strong','block mb-1','اكتب عن الحديقة بس. ما تكتبش اسم شخص أو رقم تليفون أو إيميل أو عنوان خاص، سواء بياناتك أو بيانات حد تاني.'));
+    p.append('المشاركة اختيارية. تظهر البيانات التي يعتمدها المشرف فقط. تستخدم Cloudflare للتحقق من الإرسال، وقد تعالج بيانات الاتصال خارج السعودية. ');
+    const link=window.RP_PRIVACY_URL;
+    p.append(el('span','',' إذا أضفت نصًا لتقييمك، قد يظهر بعد الموافقة؛ ترك النص فارغًا لا يمنع إرسال النجوم. '));
+    if (link) {const a=el('a','underline','إشعار الخصوصية');a.href=link;p.append(a);}
+    return p;
+  }
+  async function mountChallenge() {
+    if (!TURNSTILE || !window.RP_PRIVACY_URL) return;
+    const slot = el('div', 'mt-3'); bodyEl.appendChild(slot);
+    try {
+      widgetLoader ||= new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.onload = resolve; script.onerror = reject; document.head.appendChild(script);
+      });
+      await widgetLoader;
+      if (!slot.isConnected || modal.classList.contains('hidden')) return;
+      widget = window.turnstile.render(slot, {sitekey:TURNSTILE,size:'flexible',action:'park_submission',callback:token=>{challenge=token;},'expired-callback':()=>{challenge='';},'error-callback':()=>{challenge='';}});
+    } catch { if (slot.isConnected) slot.textContent='تعذر تحميل التحقق. أعد تحميل الصفحة وحاول مرة أخرى.'; }
+  }
+  async function submit(payload, btn, form) {
+    if (!TURNSTILE || !window.RP_PRIVACY_URL) { notify('المشاركة غير متاحة حاليًا.'); return; }
+    if (!challenge) { notify('أكمل خطوة التحقق أولًا.'); return; }
+    payload.challenge = challenge;
+    btn.disabled = true;
+    try {
+      const res = await fetch(API + '/api/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (widget !== null) { window.turnstile?.reset(widget); challenge=''; }
+      if (!res.ok || !data.ok) {
+        const msgs = {
+          rate_limited: 'وصلت مقترحات كثيرة من هذا الجهاز مؤخرًا. جرّب لاحقًا.',
+          unknown_park: 'الحديقة غير معروفة. حدّث الصفحة وحاول مجددًا.',
+          links_not_allowed: 'لا يمكن تضمين روابط في نص التقييم.',
+          bad_text: 'النص قصير جدًا أو طويل جدًا.',
+          bad_region: 'اختر المنطقة من القائمة.',
+          outside_riyadh: 'الإحداثيات خارج نطاق الرياض.',
+          submissions_disabled: 'المشاركة متوقفة مؤقتًا. حاول لاحقًا.',
+          personal_data: 'احذف البريد الإلكتروني أو رقم الهاتف من نص التقييم.',
+          challenge_required: 'التحقق لم يكتمل. حاول مرة أخرى.',
+          bad_url: 'رابط الخريطة يجب أن يكون رابط خرائط جوجل.',
+        };
+        notify(msgs[data.error] || 'تعذر الإرسال. تحقق من الحقول وحاول مجددًا.');
+        btn.disabled = false;
+        return;
+      }
+      clearChallenge(); form.hidden=true;
+      const ack=el('div','space-y-2 text-sm');ack.setAttribute('role','status');
+      ack.append(el('p','font-bold','وصلت مشاركتك للمراجعة.'))
+      if(data.id){ack.append(el('p','','احتفظ بالمرجع لو احتجت تطلب حذف المشاركة:'),el('code','block break-all',data.id));}
+      bodyEl.append(ack);
+    } catch {
+      if (widget !== null) { window.turnstile?.reset(widget); challenge=''; }
+      notify('تعذر الاتصال بالخادم. تحقق من اتصالك وحاول مجددًا.');
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------------- correction form ---------------- */
+  function correctionForm() {
+    const form = el('form', 'space-y-3');
+    form.appendChild(el('p', 'text-xs text-slate-500 leading-relaxed', 'لاحظت معلومة غير صحيحة؟ اقترح التصحيح وسيراجعه المالك قبل نشره.'));
+    const sel = parkSelect();
+    form.appendChild(field('الحديقة', sel));
+
+    const fieldSel = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
+    const editable=[['isFree','الدخول مجاني؟'],['feeSar','رسوم الدخول بالريال'],['hours24','مفتوحة 24 ساعة؟'],['fenced','مسوّرة؟'],['surface','أرضية الألعاب']];
+    for (const [k, label] of editable) {
+      const o = el('option', '', label); o.value = k; fieldSel.appendChild(o);
+    }
+    form.appendChild(field('المعلومة المطلوب تصحيحها', fieldSel));
+
+    const valueWrap = el('div');
+    function renderValueInput() {
+      valueWrap.textContent = '';
+      const k = fieldSel.value;
+      const park = state.parks.find(p => p.id === sel.value);
+      const cur = park ? park[k] : null;
+      let input;
+      if (k==='feeSar') { input=textIn('', 'number'); input.min='1';input.max='500';input.step='1';input.required=true; }
+      else {
+        input=el('select','w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
+        const options=k==='surface'?[['sand','رملية'],['rubber','ترتان/مطاطية']]:[['true','نعم'],['false','لا']];
+        input.append(new Option('اختر الإجابة',''));input.required=true;
+        for(const [v,l] of options) input.append(new Option(l,v));
+      }
+      valueWrap.appendChild(field('القيمة الصحيحة' + (cur !== null && cur !== undefined && cur !== '' ? ' (الحالية: ' + String(cur).slice(0, 60) + ')' : ''), input));
+      valueWrap._input = input;
+    }
+    fieldSel.addEventListener('change', renderValueInput);
+    sel.addEventListener('change', renderValueInput);
+    form.appendChild(valueWrap);
+    renderValueInput();
+
+    const hp = honeypot();
+    form.appendChild(hp.wrap);
+    const btn = submitBtn('إرسال التصحيح للمراجعة');
+    form.appendChild(privacyNote());
+    form.appendChild(btn);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const k = fieldSel.value;
+      let v = valueWrap._input.value;
+      if (['isFree','hours24','fenced'].includes(k)) v=v==='true';
+      if (k==='feeSar') v=Number(v);
+      submit({ type: 'correction', parkId: sel.value, fields: { [k]: v }, website: hp.input.value }, btn, form);
+    });
+    return form;
+  }
+
+  /* ---------------- new park form ---------------- */
+  function newParkForm() {
+    const form = el('form', 'space-y-3');
+    form.appendChild(el('p', 'text-xs text-slate-500 leading-relaxed', 'تعرف حديقة عامة غير موجودة في الدليل؟ أضفها وسيراجعها المالك قبل نشرها.'));
+    const name = textIn('اسم الحديقة');
+    const district = textIn('الحي'); name.required=true; name.maxLength=80; district.required=true; district.maxLength=60;
+    const region = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
+    for (const r of REGIONS) { const o = el('option', '', r); o.value = r; region.appendChild(o); }
+    const lat = textIn('24.7', 'number'); lat.step = 'any'; lat.dir = 'ltr'; lat.required = true;
+    const lng = textIn('46.7', 'number'); lng.step = 'any'; lng.dir = 'ltr'; lng.required = true;
+    form.appendChild(field('اسم الحديقة', name));
+    form.appendChild(field('الحي', district));
+    form.appendChild(field('المنطقة', region));
+    const coordRow = el('div', 'grid grid-cols-2 gap-2');
+    coordRow.appendChild(field('خط العرض', lat));
+    coordRow.appendChild(field('خط الطول', lng));
+    form.appendChild(coordRow);
+    form.appendChild(el('p', 'text-[10px] text-slate-500', 'اكتب إحداثيات الحديقة كما تظهر في تطبيق الخرائط.'));
+
+    const hp = honeypot();
+    form.appendChild(hp.wrap);
+    const btn = submitBtn('إرسال الحديقة للمراجعة');
+    form.appendChild(privacyNote());
+    form.appendChild(btn);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submit({
+        type: 'new_park',
+        park: {
+          name: name.value, district: district.value, region: region.value,
+          lat: Number(lat.value), lng: Number(lng.value),
+        },
+        website: hp.input.value,
+      }, btn, form);
+    });
+    return form;
+  }
+
+  /* ---------------- review form ---------------- */
+  function reviewForm() {
+    const form = el('form', 'space-y-3');
+    form.appendChild(el('p', 'text-xs text-slate-500 leading-relaxed', 'قيّم حديقة زرتها. يظهر تقييمك في قسم «تقييمات الزوار» بعد موافقة المالك، وتبقى التقييمات السابقة منفصلة. الزيارة يذكرها صاحب التقييم ولم نتحقق منها ميدانيًا.'));
+    const sel = parkSelect();
+    form.appendChild(field('الحديقة', sel));
+
+    let rating = 0;
+    const starsRow = el('div', 'flex gap-1');
+    const stars = [];
+    for (let i = 1; i <= 5; i++) {
+      const s = el('button', 'text-2xl leading-none text-slate-300 transition', '★');
+      s.type = 'button'; s.setAttribute('aria-label',`${i} من 5`); s.setAttribute('aria-pressed','false');
+      s.addEventListener('click', () => {
+        rating = i; stars.forEach((st,idx)=>st.setAttribute('aria-pressed',String(idx+1===rating)));
+        stars.forEach((st, idx) => st.className = 'text-2xl leading-none transition ' + (idx < rating ? 'text-amber-500' : 'text-slate-300'));
+      });
+      stars.push(s);
+      starsRow.appendChild(s);
+    }
+    form.appendChild(field('تقييمك', starsRow));
+
+    const text = el('textarea', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm h-20');
+    text.minLength=10; text.maxLength=300;
+    text.placeholder = 'اختياري: اكتب عن الحديقة فقط، من غير أسماء أو اتصالات أو روابط.';
+    form.appendChild(field('تقييمك النصي', text));
+
+    const hp = honeypot();
+    form.appendChild(hp.wrap);
+    const btn = submitBtn('إرسال التقييم للمراجعة');
+    form.appendChild(privacyNote());
+    form.appendChild(btn);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!rating) { notify('اختر عدد النجوم أولًا'); return; }
+      submit({ type: 'review', parkId: sel.value, rating, text: text.value, website: hp.input.value }, btn, form);
+    });
+    return form;
+  }
+
+  async function openReviews(id) {
+    openModal('review', id);
+    const box = el('section','space-y-2 mb-4');
+    box.appendChild(el('h3','font-bold text-sm','آخر تقييمات زوار الدليل')); bodyEl.prepend(box);
+    try {
+      const res = await fetch(API + '/api/public/reviews/' + encodeURIComponent(id));
+      const data = await res.json(); if (!res.ok || !Array.isArray(data.reviews)) throw new Error();
+      for (const r of data.reviews) {
+        const row = el('article','bg-slate-50 rounded-xl px-3 py-2 text-sm break-words');
+        row.append(el('strong','text-teal-700',`${r.author} · ${r.rating}/5`),el('p','mt-1',r.text)); box.appendChild(row);
+      }
+    } catch { box.appendChild(el('p','text-sm','تعذر تحميل التقييمات الآن.')); }
+  }
+  document.addEventListener('click', e => {
+    const target = e.target.closest('[data-rp-action]'); if (!target) return;
+    const { rpAction, parkId } = target.dataset;
+    if (parkId.startsWith('osm-')) { openModal('new_park'); return; }
+    if (!state.parks.some(p=>p.id===parkId)) return;
+    if (rpAction==='read') openReviews(parkId); else if (['correction','review'].includes(rpAction)) openModal(rpAction,parkId);
+  }, true);
+  document.addEventListener('keydown', e=>{
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (e.key==='Escape') { e.preventDefault(); closeModal(); }
+    if (e.key==='Tab') {
+      const items = [...modal.querySelectorAll('button,input,select,textarea,iframe')].filter(x=>!x.disabled && x.tabIndex>=0 && x.getClientRects().length);
+      const first=items[0], last=items.at(-1);
+      if (e.shiftKey && document.activeElement===first) { e.preventDefault(); last?.focus(); }
+      if (!e.shiftKey && document.activeElement===last) { e.preventDefault(); first?.focus(); }
+    }
+  });
+  /* ---------------- boot ---------------- */
+  buildModal();
+  window.RPCommunity = { openCorrection: (id) => openModal('correction', id), openAdd: () => openModal('new_park') };
+  const headerBtn = document.getElementById('communityBtn');
+  if (headerBtn) headerBtn.addEventListener('click', () => openModal('new_park'));
+  if (location.hash === '#share') openModal('new_park');
+  applyOverlay();
+})();

@@ -1,0 +1,34 @@
+name: Validate complete application
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix tests
+      - run: npx --prefix tests playwright-core install --with-deps chromium
+      - name: Run API, D1, authentication and browser tests
+        run: |
+          export CHROME=$(node --input-type=module -e "import {chromium} from './tests/node_modules/playwright-core/index.mjs'; console.log(chromium.executablePath())")
+          npm test
+      - run: npm run worker:check
+      - name: Build production visitor bundle with fixture configuration
+        run: npm run build
+        env:
+          RP_API_BASE: https://api.example.invalid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visitor-build-validation-only
+          path: dist

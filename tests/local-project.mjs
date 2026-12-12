@@ -42,7 +42,7 @@ export async function startProject(port=0,{members=false,built=false}={}){
   const responseHeaders=Object.fromEntries(out.headers);if(out.headers.getSetCookie().length)responseHeaders['set-cookie']=out.headers.getSetCookie();res.writeHead(out.status,responseHeaders);res.end(Buffer.from(await out.arrayBuffer()));
  }catch{res.writeHead(500).end('Local fixture error');}});
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
- return {url:`http://127.0.0.1:${server.address().port}`,close:async()=>{await new Promise(r=>server.close(r)); await mf.dispose();}};
+ return {url:`http://127.0.0.1:${server.address().port}`,db,close:async()=>{await new Promise(r=>server.close(r)); await mf.dispose();}};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const demo=await startProject(Number(process.env.PORT||8787));

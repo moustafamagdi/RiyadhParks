@@ -1,3 +1,4 @@
+import {visitPark,visitFields,visitSummary} from './visits.js';
 import baseIds from './base-ids.js';
 import {handleMemberRequest,rewardStatements,revokeRewards} from './members.js';
 const BASE_ID_SET = new Set(baseIds);
@@ -59,6 +60,7 @@ async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor, veri
       if (!(await admin())) return deny(cors);
       return json({ok:true,community},200,cors);
     }
+    if(path==='/api/admin/visit-answers'&&request.method==='GET'){if(!(await admin()))return deny(cors);return json(await visitSummary(env),200,cors);}
     if (path === '/api/admin/analytics' && request.method === 'GET') {
       if (!(await admin())) return deny(cors);
       return json(await analyticsReport(env,url.searchParams.get('days')),200,cors);
@@ -293,7 +295,7 @@ async function listSubmissions(env, status) {
   const submissions = rows.results.map(r => {
     const p = JSON.parse(r.payload);
     const out = { id: r.id, type: r.type, parkId: r.park_id, status: r.status, note: r.note, submittedAt: r.submitted_at, decidedAt: r.decided_at, approvedTarget: r.approved_target };
-    if (r.type === 'correction') out.fields = p.fields || {};
+    if (r.type === 'correction'){out.fields=p.fields||{};if(p.visitQuestion)out.visit={question:p.visitQuestion,answer:p.visitAnswer};}
     else if (r.type==='new_park') out.park=p.park||null;
     else {out.rating=p.rating;out.text=p.text;out.author='زائر';}
     return out;
@@ -330,7 +332,7 @@ async function decideSubmission(request, env, id, actor) {
   const now = new Date().toISOString();
 
   if (rec.type === 'correction') {
-    const fields = payload.fields; // approve exactly the proposal; use the owner editor separately
+    const fields = payload.visitQuestion?visitFields(await visitPark(env,rec.park_id),payload.visitQuestion,payload.visitAnswer):payload.fields; // Rebase facility answers on current amenities before approval.
     const checked = {};
     for (const [k, v] of Object.entries(fields)) {
       if (!EDITABLE_FIELDS.includes(k)) return { ok: false, error: 'field_not_editable', field: k };

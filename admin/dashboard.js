@@ -17,6 +17,9 @@ let baseParks = [];
 let baseById = new Map();
 let overlay = { overrides: {}, addedParks: [], visitorReviews: {}, visitorRatings: {} };
 let queue = [];
+let visitGroups=new Map();
+const VISIT_LABELS={surface:'ما نوع أرضية الألعاب؟',restrooms:'هل توجد دورات مياه؟',fenced:'هل الحديقة مسوّرة؟'};
+const VISIT_ANSWERS={rubber:'ترتان/مطاطية',sand:'رملية',yes:'نعم',no:'لا'};
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -101,7 +104,7 @@ async function loadQueue() {
   list.textContent = '';
   let data;
   try {
-    data = await api('/api/admin/submissions?status=pending');
+    const [submissions,visits]=await Promise.all([api('/api/admin/submissions?status=pending'),api('/api/admin/visit-answers').catch(()=>({groups:[]}))]);data=submissions;renderVisitSummary(visits.groups);
   } catch { return; }
   queue = data.submissions;
   if (!queue.length) {
@@ -112,12 +115,24 @@ async function loadQueue() {
   lucide.createIcons();
 }
 
+
+function visitProposalFields(park,visit){const feature=visit.question==='surface'?'rubber':visit.question,on=visit.question==='surface'?visit.answer==='rubber':visit.answer==='yes',fields={features:(park?.features||[]).filter(f=>f!==feature)};if(on)fields.features.push(feature);if(visit.question==='surface')fields.surface=visit.answer;if(visit.question==='fenced')fields.fenced=on;return fields;}
+function renderVisitSummary(groups){
+ visitGroups=new Map(groups.map(g=>[g.parkId+':'+g.question,g]));const box=document.getElementById('visitAnswersSummary');box.replaceChildren();if(!groups.length)return;
+ box.append(el('h2','font-bold text-slate-900','إجابات زيارات الحدائق'),el('p','text-xs text-slate-600','آخر 90 يومًا، آخر إجابة لكل حساب وسؤال. تشمل الإجابات المعلقة والمعتمدة، وليست إثبات زيارة. لا تتغير البيانات دون موافقتك.'));
+ for(const g of groups){const card=el('article','bg-white border border-slate-200 rounded-xl p-3 space-y-2'),park=effectivePark(g.parkId);card.append(el('h3','font-bold text-sm',park?.name||g.parkId),el('p','text-sm',VISIT_LABELS[g.question]));
+ const current=el('p','text-xs text-slate-600');current.append(el('strong','','المسجل حاليًا: '),el('span','',VISIT_ANSWERS[g.current]||'غير مؤكد'));card.append(current);
+ if(g.disputed)card.append(el('p','text-xs font-bold text-amber-800','توجد إجابات مختلفة تحتاج مراجعة'));
+ for(const a of g.answers){const line=el('p','text-xs');line.append(el('strong','',VISIT_ANSWERS[a.answer]),' — '+a.count+' ',el('span','','إجابات'),': '+a.pending+' ',el('span','','بانتظار المراجعة'),' / '+a.approved+' ',el('span','','معتمدة'));card.append(line);}
+ box.append(card);}
+}
+
 function renderSubmission(sub) {
   let approvedLocation;
   const card = el('article', 'bg-white border border-slate-200 rounded-xl p-4 space-y-3');
   const head = el('div', 'flex flex-wrap items-center justify-between gap-2');
   const titleWrap = el('div', 'flex items-center gap-2 flex-wrap');
-  const typeLabel = sub.type === 'correction' ? 'تصحيح بيانات' : sub.type === 'new_park' ? 'حديقة جديدة' : 'تقييم زائر';
+  const typeLabel = sub.visit?'إجابة زيارة':sub.type === 'correction' ? 'تصحيح بيانات' : sub.type === 'new_park' ? 'حديقة جديدة' : 'تقييم زائر';
   const typeColor = sub.type === 'correction' ? 'blue' : sub.type === 'new_park' ? 'indigo' : 'rose';
   titleWrap.appendChild(el('span', `text-[11px] font-bold px-2 py-0.5 rounded-full bg-${typeColor}-50 text-${typeColor}-700 border border-${typeColor}-200`, typeLabel));
   const park = sub.parkId ? effectivePark(sub.parkId) : null;
@@ -126,9 +141,10 @@ function renderSubmission(sub) {
   head.appendChild(el('span', 'text-[11px] text-slate-400', new Date(sub.submittedAt).toLocaleString('en-GB')));
   card.appendChild(head);
 
+  if(sub.visit)card.appendChild(el('p','text-sm font-bold',VISIT_LABELS[sub.visit.question]+' '+(VISIT_ANSWERS[sub.visit.answer]||sub.visit.answer)));
   if (sub.type === 'correction') {
     const table = el('div', 'divide-y divide-slate-100 border border-slate-100 rounded-lg overflow-hidden');
-    for (const [k, v] of Object.entries(sub.fields)) {
+    for (const [k, v] of Object.entries(sub.visit?visitProposalFields(park,sub.visit):sub.fields)) {
       const row = el('div', 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1.25fr)] sm:grid-cols-[110px_1fr_1fr] gap-2 px-3 py-2 text-xs items-start');
       row.appendChild(el('div', 'font-bold text-slate-600', FIELD_LABELS[k] || k));
       row.appendChild(el('div', 'diff-old rounded px-1.5 py-0.5 break-words min-w-0', fmtVal(k, park ? park[k] : null)));

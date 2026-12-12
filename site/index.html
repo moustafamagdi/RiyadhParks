@@ -540,7 +540,7 @@
             </div>
             <p class="text-[11px] text-slate-600 leading-relaxed">${rpEscape(park.hoursText)}</p>
             <p class="text-xs text-slate-700 leading-relaxed">${rpEscape(park.description)}</p>
-            <div class="flex flex-wrap gap-1 pt-0.5">${tags}</div>
+            <div class="flex flex-wrap gap-1 pt-0.5">${tags}</div>${!park.id.startsWith('osm-')?`<button type="button" class="rp-visit-link" data-original-content data-rp-visit="${rpEscape(park.id)}">${window.RPUI?.language==='en'?'Visited? Answer 3 quick questions':'زرت الحديقة؟ جاوب ٣ أسئلة'}</button>`:''}
             ${park.visitorRating ? `<div class="text-xs text-teal-700">تقييمات زوار الدليل: ★ ${Number(park.visitorRating.avg)} (${Number(park.visitorRating.count)}) <button type="button" data-rp-action="read" data-park-id="${rpEscape(park.id)}">قراءة</button></div>` : ''}
             <div class="flex gap-1.5 mt-2">
               <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" aria-label="${rpEscape((window.RPUI?.language==='en'?'Directions to ':'الاتجاهات إلى ')+park.name)}" target="_blank" rel="noopener noreferrer" style="color:#ffffff !important;" class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold py-1.5 px-2 rounded-lg shadow-sm">خرائط جوجل</a>
@@ -728,10 +728,11 @@
               <span>خرائط جوجل</span>
             </a>
           </div>
+          ${!park.id.startsWith('osm-')?`<button type="button" class="rp-visit-link" data-original-content data-rp-visit="${rpEscape(park.id)}">${window.RPUI?.language==='en'?'Visited? Answer 3 quick questions':'زرت الحديقة؟ جاوب ٣ أسئلة'}</button>`:''}
         `;
 
         card.addEventListener('click', (e) => {
-          if (e.target.closest('.park-dir-link,.park-detail-link,[data-rp-favorite]')) return;
+          if (e.target.closest('.park-dir-link,.park-detail-link,[data-rp-favorite],[data-rp-visit]')) return;
           selectPark(park.id);
         });
 
@@ -820,7 +821,7 @@
       }
     }
 
-    function setUserLocation(lat, lng, label) {
+    function setUserLocation(lat, lng, label, accuracy=null) {
       state.userLocation = { lat, lng, label };
       state.sortBy = 'nearest';
       state.listLimit = 50;
@@ -832,6 +833,7 @@
         fitLocationOnMap(nearest);
       }
       renderAll();
+      window.dispatchEvent(new CustomEvent("rplocationchange",{detail:{source:label==='موقعي GPS'?'gps':'manual',accuracy,parkId:nearest?.id,distanceKm:nearest?.distance}}));
       showToast(nearest
         ? `أقرب حديقة مطابقة هي "${nearest.name}" (${nearest.distance.toFixed(1)} كم)`
         : 'تم تحديد موقعك، لكن لا توجد حدائق مطابقة للفلاتر الحالية.');
@@ -958,7 +960,7 @@
         (pos) => {
           const { latitude, longitude } = pos.coords;
           // Check if reasonably near Riyadh; if user is testing from afar, still compute!
-          setUserLocation(latitude, longitude, 'موقعي GPS');
+          setUserLocation(latitude, longitude, 'موقعي GPS',pos.coords.accuracy);
         },
         () => {
           showToast('تعذر الوصول للموقع تلقائياً — اختر حيك من القائمة أو حدد على الخريطة.');

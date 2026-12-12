@@ -444,3 +444,21 @@ Diriyyah Park حديقة الدرعية|Diriyah Park
 لوحة المتصدرين الاختيارية|Optional leaderboard
 الظهور في لوحة المتصدرين اختياري وغير مفعّل تلقائيًا. عند تفعيله من إنجازاتي نعرض للزوار اسمك المستعار ونقاطك وعدد مساهماتك المعتمدة ومركزك، للشهر الحالي أو لكل الوقت. لا نعرض معرّف Google أو البريد أو تفاصيل مشاركاتك المعلقة. استخدم اسمًا مستعارًا دون بيانات شخصية. يمكنك إيقاف الظهور من إنجازاتي في أي وقت دون خسارة نقاطك؛ تختفي من النتائج الحالية، ولا يمحو ذلك نسخًا قد يكون آخرون حفظوها. حذف حسابك يزيل ظهوره من اللوحة.|Leaderboard participation is optional and off by default. If you enable it in My achievements, visitors can see your nickname, points, approved contribution count and rank for this month or all time. Your Google identifier, email and pending contribution details are not shown. Use a nickname without personal information. You can hide your name at any time without losing points. This removes it from current results but cannot erase copies others may have saved. Deleting your account removes it from the leaderboard.
 عرض|Show
+
+ما نوع أرضية الألعاب؟|What is the playground surface?
+هل توجد دورات مياه؟|Are there restrooms?
+هل الحديقة مسوّرة؟|Is the park fenced?
+إجابة زيارة|Visit answer
+إجابات زيارات الحدائق|Park visit answers
+آخر 90 يومًا، آخر إجابة لكل حساب وسؤال. تشمل الإجابات المعلقة والمعتمدة، وليست إثبات زيارة. لا تتغير البيانات دون موافقتك.|Last 90 days, latest answer per account and question. Includes pending and approved answers, not proof of a visit. Information changes only after your approval.
+المسجل حاليًا:|Currently listed:
+غير مؤكد|Unconfirmed
+توجد إجابات مختلفة تحتاج مراجعة|Conflicting answers need review
+إجابات|answers
+معتمدة|approved
+ترتان/مطاطية|Rubber
+رملية|Sand
+
+أسئلة الزيارة والتحقق من المرافق|Visit questions and facility checks
+تحتاج إجابات أسئلة الزيارة إلى حساب Google للحد من التكرار. نخزن معرّف الحديقة والسؤال والإجابة ووقت الإرسال والربط بحسابك. «مش متأكد» والتخطي لا يرسلان إجابة. يمكن الإجابة مرة لكل سؤال وحديقة في الشهر بتوقيت الرياض. يراجع المشرف الإجابات والتجميع الخاص لآخر 90 يومًا، ولا تتغير بيانات الحديقة قبل الاعتماد. المكافأة 5 نقاط مرة واحدة لكل سؤال وحديقة بعد الاعتماد، ضمن الحد اليومي؛ تُسحب عند التراجع. الإجابات ليست إثبات زيارة، ولا ننشر هوية المجيب معها.|Visit answers require a Google account to limit duplicates. We store the park, question, answer, submission time and account link. Not sure and skipped questions do not submit an answer. Each question can be answered once per park per Riyadh calendar month. The owner reviews answers and private summaries of the last 90 days; park information changes only after approval. An approved answer earns 5 points once per question and park within the daily cap, withdrawn if approval is reversed. Answers do not prove a visit, and respondent identities are not published with them.
+قد تظهر دعوة للمساعدة إذا طلبت بنفسك تحديد موقعك وكان قريبًا من حديقة وبالدقة المناسبة. لا يوجد تتبع في الخلفية أو تنبيه تلقائي بعد كل زيارة. لا نرسل إحداثيات الجهاز أو دقته مع إجابات الأسئلة؛ يُستخدم القرب في المتصفح لعرض الدعوة فقط. تُحذف الإجابات المعلقة والمرفوضة مع المشاركات وفق المدد الموضحة، وتبقى سجلات الإجابات المعتمدة ضمن سجل المراجعة ما دامت مستخدمة. حذف الحساب يزيل ربط الإجابات وتجميعها بالحساب، وتبقى بيانات الحديقة المنشورة والسجل الإداري دون ربط بالحساب.|A help invitation may appear if you request your location and it is close to a park with suitable accuracy. There is no background tracking or automatic notification after every visit. Device coordinates and accuracy are never sent with answers; proximity is used only in the browser to show the invitation. Pending and rejected answers are removed with their submissions under the stated retention periods. Approved answers remain in the moderation record while used. Deleting an account removes answer links and their account-based summaries; published park information and administrative history remain unlinked.

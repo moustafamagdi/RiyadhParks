@@ -1,3 +1,4 @@
+import {visitRequest} from './visits.js';
 import {verifyGoogleToken} from './google.js';
 
 const SESSION='__Host-rp_session',DAY=86400000;
@@ -28,7 +29,7 @@ async function newSession(env,id) {
 async function profile(env,member) {
   const [totals,history]=await env.DB.batch([
     env.DB.prepare("SELECT COALESCE(SUM(points),0) AS points,COUNT(*) AS accepted,SUM(kind='correction') AS corrections,SUM(kind='new_park') AS parks,SUM(kind='review') AS reviews FROM member_rewards WHERE member_id=? AND active=1").bind(member.id),
-    env.DB.prepare('SELECT s.id,s.type,s.park_id AS parkId,s.status,s.submitted_at AS submittedAt,COALESCE(r.points*r.active,0) AS points,CASE WHEN r.active=0 THEN 1 ELSE 0 END AS withdrawn FROM member_submissions a JOIN submissions s ON s.id=a.submission_id LEFT JOIN member_rewards r ON r.submission_id=s.id WHERE a.member_id=? ORDER BY s.submitted_at DESC LIMIT 30').bind(member.id),
+    env.DB.prepare('SELECT s.id,s.type,s.park_id AS parkId,s.status,s.submitted_at AS submittedAt,json_extract(s.payload,\'$.visitQuestion\') AS visitQuestion,COALESCE(r.points*r.active,0) AS points,CASE WHEN r.active=0 THEN 1 ELSE 0 END AS withdrawn FROM member_submissions a JOIN submissions s ON s.id=a.submission_id LEFT JOIN member_rewards r ON r.submission_id=s.id WHERE a.member_id=? ORDER BY s.submitted_at DESC LIMIT 30').bind(member.id),
   ]);
   const stats=totals.results[0],badges=[];
   if(stats.accepted>0)badges.push('first');if(stats.corrections>=5)badges.push('observer');if(stats.parks>=3)badges.push('mapper');if(stats.reviews>=5)badges.push('reviewer');
@@ -64,6 +65,7 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
     catch(error){if(/UNIQUE constraint failed/i.test(String(error)))return fail('alias_taken',409);throw error;}
     return reply({ok:true});
   }
+  if(path.startsWith('/api/member/visit-'))return visitRequest(request,env,member,{reply,fail,bodyOf,limited,hashIp});
   const googleEnabled=env.GOOGLE_ENABLED==='true'&&/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(env.GOOGLE_CLIENT_ID||'');
   if(path==='/api/member/me'&&request.method==='GET'){
     const google={enabled:googleEnabled,...(googleEnabled?{clientId:env.GOOGLE_CLIENT_ID,linked:!!(member&&await env.DB.prepare('SELECT subject FROM member_google_identities WHERE member_id=?').bind(member.id).first())}:{})};
@@ -129,9 +131,9 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
 // Called inside the same admin transaction as approval. Anonymous legacy submissions never match.
 export function rewardStatements(env,rec,payload,target) {
   if(env.MEMBERS_ENABLED!=='true')return [];
-  const points=rec.type==='new_park'?30:rec.type==='correction'?15:(typeof payload.text==='string'&&payload.text.trim().length>=20?5:0);
+  const points=payload.visitQuestion?5:rec.type==='new_park'?30:rec.type==='correction'?15:(typeof payload.text==='string'&&payload.text.trim().length>=20?5:0);
   if(!points)return [];
-  const actionKey=rec.type==='new_park'?`new:${Math.round(payload.park.lat*1000)}:${Math.round(payload.park.lng*1000)}`:`${rec.type}:${rec.park_id}`;
+  const actionKey=payload.visitQuestion?`visit:${payload.visitQuestion}:${rec.park_id}`:rec.type==='new_park'?`new:${Math.round(payload.park.lat*1000)}:${Math.round(payload.park.lng*1000)}`:`${rec.type}:${rec.park_id}`;
   return [env.DB.prepare(`INSERT OR IGNORE INTO member_rewards(submission_id,member_id,action_key,kind,target,points,day,active)
     SELECT ?,a.member_id,?,?,?,?,?,1 FROM member_submissions a WHERE a.submission_id=?
     AND COALESCE((SELECT SUM(points) FROM member_rewards WHERE member_id=a.member_id AND day=?),0)+?<=60`).bind(rec.id,actionKey,rec.type,target,points,day(),rec.id,day(),points)];

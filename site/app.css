@@ -5,3 +5,20 @@ html.rp-theme-changing *{transition:none!important}
 .rp-board-wrap{overflow-x:auto}.rp-board{width:100%;border-collapse:collapse;font-size:14px;text-align:start}.rp-board caption{font-weight:700;text-align:start;padding-bottom:12px}.rp-board :is(th,td){padding:10px 6px;border-bottom:1px solid var(--line);text-align:start;overflow-wrap:anywhere}.rp-board td:first-child{font-weight:700}.rp-board-periods{display:flex;gap:8px}.rp-board-periods button[aria-pressed=true]{background:#047857;color:#fff;border-color:#047857}.rp-app-dialog .rp-board-consent{display:flex;gap:10px;align-items:flex-start;font-weight:400}.rp-app-dialog .rp-board-consent input{width:20px;height:20px;flex:none;margin-top:5px;accent-color:#047857}.rp-app-dialog .rp-board-consent span{flex:1}@media(max-width:639px){.rp-app-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.rp-app-tools>button{width:auto;min-width:0}}
 
 .rp-app-inline-notice{padding:10px;border:1px solid #be123c;border-radius:9px;background:#fff1f2;color:#881337}html[data-theme=dark] .rp-app-inline-notice{background:#4b2332;color:#ffe4e6;border-color:#fda4af}
+
+.rp-location-controls{display:flex;gap:8px;align-items:center}.rp-header-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#nearestBanner>div>div:first-child>div:first-child{flex-wrap:wrap}#focusNearestBtn{background:#047857}#focusNearestBtn:hover{background:#065f46}
+html[data-theme=dark] #nearestBanner{background:linear-gradient(115deg,#153b35,#243426)!important;border-color:#628574!important;box-shadow:0 2px 8px #0003}
+html[data-theme=dark] #nearestName{color:#f8fafc!important}html[data-theme=dark] #nearestMeta{color:#d1e4df!important}html[data-theme=dark] #userLocLabel{color:#c4d5d3!important}
+html[data-theme=dark] #nearestDirectionsLink{background:#1c2d3d!important;color:#f1f5f9!important;border-color:#6b8b96!important}
+@media(max-width:639px){
+ .rp-site-header{gap:10px;padding-top:12px;padding-bottom:12px}.rp-header-brand{width:100%;justify-content:center}.rp-header-brand h1{font-size:16px}
+ .rp-header-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px!important}
+ .rp-header-actions>#communityBtn,.rp-header-actions>#locateBtn{justify-content:center;min-height:40px;padding-inline:8px}
+ .rp-location-controls{grid-column:1/-1}.rp-location-controls>.relative{flex:1;min-width:0}.rp-location-controls select{width:100%;min-height:40px}.rp-location-controls>#pickOnMapBtn{justify-content:center;min-height:40px;min-width:42px}
+ .rp-site-header .rp-header-tools{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .rp-site-header .rp-header-tools :is(.rp-app-tools,.rp-preferences){display:contents}
+ .rp-site-header .rp-header-tools button{width:100%;min-width:0;min-height:40px;height:100%;font-size:12px;padding:8px 5px;text-align:center;border-radius:10px;line-height:1.4}
+}
+
+@media(max-width:639px){.rp-header-brand>div:last-child{min-width:0}.rp-header-brand>div:last-child>div{flex-wrap:wrap;justify-content:center;gap:4px}}

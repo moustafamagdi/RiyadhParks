@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
@@ -58,11 +58,21 @@ try {
   assert.equal(await page.evaluate(()=>{const first=document.querySelector('svg.lucide');lucide.createIcons();return first===document.querySelector('svg.lucide');}),true,'Icon refresh must preserve existing SVGs');
   assert.equal(await page.locator('i[data-lucide]').count(),0);
   assert.equal(await page.evaluate(()=>[...document.scripts].filter(s=>s.src).every(s=>s.defer)),true);
+  const checkHeader=async()=>{const boxes=await page.locator('.rp-header-tools button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {y:Math.round(r.top),width:r.width};}));assert.equal(boxes.length,6);const rows=Map.groupBy(boxes,b=>b.y);assert.equal(rows.size,2,'Mobile tools must occupy exactly two rows');assert.ok([...rows.values()].every(row=>row.length===3));assert.ok(Math.max(...boxes.map(b=>b.width))-Math.min(...boxes.map(b=>b.width))<2);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);};
+  await mkdir(new URL('artifacts/',import.meta.url),{recursive:true});await page.screenshot({path:fileURLToPath(new URL('artifacts/header-mobile-light.png',import.meta.url))});
+  await checkHeader();await page.setViewportSize({width:320,height:844});await checkHeader();await page.setViewportSize({width:390,height:844});
   await page.locator('#searchInput').fill('Fairouz');await page.getByRole('heading',{name:'حديقة الفيروز',exact:true}).waitFor();
   const firstTile=page.waitForRequest(r=>r.url().includes('arcgisonline.com'));
   await page.locator('#parksList .park-map-btn').first().click();await page.locator('.leaflet-popup-content').waitFor();await firstTile;assert.ok(tiles.length>0);
   await page.locator('#languageToggle').click();await page.getByRole('heading',{name:'Riyadh Parks Guide',exact:true}).waitFor();
   await page.locator('#themeToggle').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await checkHeader();await page.locator('#presetLocationSelect').selectOption({index:1});await page.locator('[data-mobile-view=list]').click();await page.locator('#nearestBanner').waitFor();
+  const nearestContrast=await page.locator('#nearestBanner').evaluate(banner=>{
+    const lum=css=>{const a=css.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return a[0]*.2126+a[1]*.7152+a[2]*.0722;};const ratio=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    const stops=getComputedStyle(banner).backgroundImage.match(/rgb\([^)]+\)/g)||[];if(stops.length!==2)return [];
+    const labels=[banner.querySelector('#nearestName'),banner.querySelector('#nearestMeta'),banner.querySelector('#userLocLabel'),banner.querySelector('[class*=text-amber-800]')];const values=labels.flatMap(n=>stops.map(bg=>ratio(lum(getComputedStyle(n).color),lum(bg))));for(const id of ['focusNearestBtn','nearestDirectionsLink']){const n=document.getElementById(id),style=getComputedStyle(n);values.push(ratio(lum(style.color),lum(style.backgroundColor)));}return values;
+  });assert.equal(nearestContrast.length,10);assert.ok(nearestContrast.every(n=>n>=4.5),'Nearest park banner must meet 4.5:1 contrast at both gradient stops: '+nearestContrast.join(','));
+  await page.screenshot({path:fileURLToPath(new URL('artifacts/nearest-mobile-dark.png',import.meta.url))});
   await page.getByRole('button',{name:'Contribute',exact:true}).click();await page.getByRole('heading',{name:'Contribute to Riyadh Parks Guide'}).waitFor();
   const picker=page.getByRole('region',{name:'Choose the park location',exact:true});await picker.getByRole('button',{name:'Satellite',exact:true}).click();assert.equal(await picker.getAttribute('data-map-palette'),'natural');
   assert.ok(await page.getByRole('button',{name:'Use my current location',exact:true}).isVisible());

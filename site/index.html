@@ -95,8 +95,8 @@
 <body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen lg:h-screen lg:overflow-hidden">
 
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shadow-sm">
-    <div class="flex items-center gap-2.5">
+  <header class="rp-site-header bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shadow-sm">
+    <div class="rp-header-brand flex items-center gap-2.5">
       <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
         <i data-lucide="trees" class="w-5 h-5"></i>
       </div>
@@ -109,7 +109,7 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2 flex-wrap">
+    <div class="rp-header-actions flex items-center gap-2 flex-wrap">
       <button id="communityBtn" type="button" class="inline-flex items-center gap-1.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow-sm transition cursor-pointer">
         <i data-lucide="message-square-plus" class="w-4 h-4"></i>
         <span>شارك معلومة</span>
@@ -120,6 +120,7 @@
         <span>أقرب حديقة لي</span>
       </button>
 
+      <div class="rp-location-controls">
       <div class="relative">
         <select id="presetLocationSelect" aria-label="اختر حي أو منطقة كنقطة انطلاق" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
           <option value="">تحديد موقعي بالحي...</option>
@@ -154,6 +155,7 @@
         <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i>
         <span class="hidden md:inline">تحديد على الخريطة</span>
       </button>
+      </div>
 
     </div>
   </header>

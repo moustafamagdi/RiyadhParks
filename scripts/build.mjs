@@ -24,6 +24,8 @@ const js=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 html=html.replace(marker,`window.RP_API_BASE = ${js(api)}; window.RP_SITE_KEY = ${js(enabled?key:'')}; window.RP_PRIVACY_URL = ${js(enabled?privacy:'')};`);
 const pwa=await preparePwa({root,out,key:enabled?key:'',members:process.env.RP_MEMBERS_ENABLED==='true'});
 html=html.replace('</head>',pwa.head+'</head>').replace('</header>',pwa.toolbar+'</header>');
+html=html.replace(/(<nav class="rp-preferences"[\s\S]*?<\/nav>)(<nav class="rp-app-tools"[\s\S]*?<\/nav>)/,(_,preferences,tools)=>'<div class="rp-header-tools">'+tools+preferences+'</div>');
+if(!html.includes('class="rp-header-tools"'))throw Error('Visitor header controls must be grouped.');
 const canonicalHead=path=>`<link rel="canonical" href="https://riyadhparks.com${path}">`;
 html=html.replace('</head>',canonicalHead('/')+'</head>');
 html=html.replace('</head>','<meta name="description" content="دليل حدائق الرياض: ابحث حسب الحي والمرافق، واستكشف الحدائق على الخريطة واعثر على حديقة قريبة ومعلومات الزيارة والاتجاهات."><meta property="og:title" content="دليل حدائق الرياض"><meta property="og:description" content="اكتشف حدائق الرياض حسب الحي والمرافق مع خريطة تفاعلية واتجاهات الزيارة."><meta property="og:url" content="https://riyadhparks.com/"><meta property="og:type" content="website"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"دليل حدائق الرياض","alternateName":"Riyadh Parks Guide","url":"https://riyadhparks.com/","inLanguage":["ar","en"]}</script></head>');

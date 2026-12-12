@@ -17,6 +17,8 @@ database_name = "riyadhparks-community"
 database_id = "REPLACE_WITH_NEW_D1_ID"
 
 [vars]
+GOOGLE_ENABLED = "false"
+# Set GOOGLE_CLIENT_ID to the Web client ID (public) after Google consent setup.
 MEMBERS_ENABLED = "false"
 SITE_ORIGIN = "https://REPLACE_WITH_PROJECT.pages.dev"
 TURNSTILE_HOST = "REPLACE_WITH_PROJECT.pages.dev"

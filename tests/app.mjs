@@ -37,6 +37,13 @@ try{
    page.once('dialog',d=>d.accept());await Promise.all([page.waitForNavigation(),page.locator('#rpInstall').click()]);assert.equal(await page.evaluate(()=>window.testDraftMarker),undefined);
  }finally{await writeFile(swPath,originalSW);}
  const cached=await page.evaluate(async()=>{const list=[];for(const name of await caches.keys())for(const r of await(await caches.open(name)).keys())list.push(r.url);return list;});assert.ok(cached.some(s=>s===origin+'/'));assert.ok(cached.every(s=>!s.includes('/api/')&&!s.includes('passkeys.')));
+ // Google UI uses the official SDK only after an explicit click; API crypto is tested separately.
+ await page.evaluate(()=>fetch('/api/member/logout',{method:'POST'}));
+ await page.route('**/api/member/me',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,member:null,google:{enabled:true,clientId:'fixture.apps.googleusercontent.com'}})}));
+ await page.route('**/api/member/google/options',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,nonce:'fixture-nonce'})}));
+ await page.route('https://accounts.google.com/gsi/client',r=>r.fulfill({contentType:'text/javascript',body:"window.google={accounts:{id:{initialize(c){window.googleTestConfig=c},renderButton(n){const b=document.createElement('button');b.textContent='Official Google fixture';b.onclick=()=>window.googleTestConfig.callback({credential:'fixture-token'});n.append(b)},disableAutoSelect(){}}}}"}));
+ await page.route('**/api/member/google/verify',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,recoveryCode:'RP-fixture-recovery'})}));
+ await page.locator('#rpAccount').click();await page.getByRole('button',{name:'المتابعة باستخدام Google',exact:true}).click();await page.getByRole('button',{name:'Official Google fixture',exact:true}).click();await page.locator('.rp-recovery-code').waitFor();assert.equal(await page.locator('.rp-recovery-code').innerText(),'RP-fixture-recovery');await page.keyboard.press('Escape');
  await context.setOffline(true);await page.reload();await page.locator('#parksList article').first().waitFor();await page.locator('#rpFavorites').click();await page.locator('.rp-app-favorite').waitFor();assert.match(await page.locator('.rp-app-dialog').innerText(),/Local|حديقة|Park/);
  assert.deepEqual(errors,[]);console.log('App: real WebAuthn signatures verified in workerd, login, recovery rotation, private profile UI, persisted favorites, public-only SW cache and offline catalogue passed.');
 }finally{await browser.close();await demo.close();}

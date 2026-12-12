@@ -4,7 +4,7 @@ const BASE_ID_SET = new Set(baseIds);
 /**
  * RiyadhParks Community API — request handling (storage: Cloudflare D1).
  *
- * createApp({ verifyAdmin, verifyVisitor = verifyTurnstile }) returns a fetch handler. verifyAdmin(request, env)
+ * createApp({ verifyAdmin, verifyVisitor = verifyTurnstile, verifyGoogle }) returns a fetch handler. verifyAdmin(request, env)
  * must resolve to { email } on success or throw/return null on failure — the
  * production wiring (worker.js) injects the Cloudflare Access verifier; tests
  * inject their own. This module contains no test-only paths.
@@ -25,11 +25,11 @@ const RIYADH_BBOX = { latMin: 23.9, latMax: 25.3, lngMin: 46.0, lngMax: 47.6 };
 const MAX_BODY = 8192;
 const RL_HOUR = 5, RL_DAY = 20;
 
-export function createApp({ verifyAdmin, verifyVisitor = verifyTurnstile }) {
-  return { fetch: (request, env, ctx) => handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) };
+export function createApp({ verifyAdmin, verifyVisitor = verifyTurnstile, verifyGoogle }) {
+  return { fetch: (request, env, ctx) => handleRequest(request, env, ctx, verifyAdmin, verifyVisitor, verifyGoogle) };
 }
 
-async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) {
+async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor, verifyGoogle) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (path === '/' && ['GET','HEAD'].includes(request.method)) return Response.redirect(new URL('/admin'+url.search,url),302);
@@ -54,7 +54,7 @@ async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) {
   };
 
   try {
-    if(path.startsWith('/api/member/'))return await handleMemberRequest(request,env,{verifyVisitor,createSubmission,hashIp});
+    if(path.startsWith('/api/member/'))return await handleMemberRequest(request,env,{verifyVisitor,createSubmission,hashIp,verifyGoogle});
     if (path === '/api/admin/capabilities' && request.method === 'GET') {
       if (!(await admin())) return deny(cors);
       return json({ok:true,community},200,cors);

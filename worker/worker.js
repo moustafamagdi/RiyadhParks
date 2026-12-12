@@ -27,6 +27,7 @@ export async function cleanup(event,env) {
   await env.DB.prepare('DELETE FROM analytics_daily WHERE day < ?').bind(new Date(now+3*3600000-89*86400000).toISOString().slice(0,10)).run();
   if(env.MEMBERS_ENABLED==='true')await env.DB.batch([
     env.DB.prepare('DELETE FROM member_sessions WHERE token_hash IN (SELECT token_hash FROM member_sessions WHERE expires_at<=? LIMIT 5000)').bind(now),
+    env.DB.prepare('DELETE FROM member_google_flows WHERE token_hash IN (SELECT token_hash FROM member_google_flows WHERE expires_at<=? LIMIT 5000)').bind(now),
     env.DB.prepare('DELETE FROM member_challenges WHERE token_hash IN (SELECT token_hash FROM member_challenges WHERE expires_at<=? LIMIT 5000)').bind(now),
   ]);
 }

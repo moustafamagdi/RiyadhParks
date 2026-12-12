@@ -125,3 +125,17 @@ GitHub Actions يفحص API وD1 والمصادقة والمتصفح وحزمة 
 2. ثبّت نطاق الزوار النهائي في `SITE_ORIGIN`؛ مفتاح المرور مرتبط بهذا النطاق. فعّل `MEMBERS_ENABLED="true"` وانشر Worker.
 3. أضف في إعدادات إنتاج Pages ربط خدمة `COMMUNITY_API` بالـWorker `riyadhparks-community`، واضبط `RP_MEMBERS_ENABLED=true` ثم أعد النشر. دالة Pages `/api/member/*` فقط تمرّر الطلبات إلى الخدمة؛ باقي الصفحات ملفات CDN. `_routes.json` يمنع تشغيل الدالة على الملفات العامة.
 4. راجع إشعار الخصوصية المنشور واختبر إنشاء حساب من جهازك، مع الاحتفاظ بكود الاستعادة. اختبارات `members.mjs` و`app.mjs` تستخدم قاعدة محلية ومفاتيح مرور افتراضية وتتحقق من التوقيع الفعلي والاستعادة والمفضلة والعمل دون إنترنت.
+
+
+## Google Sign-In
+
+الربط يستخدم زر Google Identity Services الرسمي (popup callback)، ولا يحتاج Client Secret أو صلاحية Gmail/Drive. تُحمّل مكتبة Google بعد طلب الزائر للدخول، ولا يوجد One Tap أو دخول تلقائي. نتحقق عبر `jose` من توقيع RS256 بمفاتيح Google العامة، والمُصدر والجمهور والعمر والانتهاء وnonce عشوائي يستخدم مرة واحدة ومرتبط بملف ارتباط HttpOnly. لا تُخزن رموز Google أو البريد أو الاسم أو الصورة؛ المفتاح الوحيد للربط هو `sub`.
+
+الإعداد:
+
+1. في Google Auth Platform أنشئ تطبيق External باسم Riyadh Parks Guide، وحدد الصفحة الرئيسية `https://riyadhparks.com/` والخصوصية `https://riyadhparks.com/privacy` والنطاق `riyadhparks.com`. راجع بنفسك سياسة Google قبل الموافقة عليها.
+2. أنشئ OAuth Client من نوع Web application بعنوان Authorized JavaScript origin `https://riyadhparks.com`؛ الـpopup لا يحتاج Redirect URI. لا تشارك Client Secret ولا تضفه للمشروع. انشر الجمهور In production ليعمل لجميع الزوار، مع الالتزام بأي تحقق تطلبه Google.
+3. طبّق `worker/migrations/0003_google.sql` على D1، ثم ضع Client ID العام في `GOOGLE_CLIENT_ID` وفعّل `GOOGLE_ENABLED="true"` في إعداد Worker وانشره. واجهة `/api/member/me` تتحكم بظهور الزر، دون إعداد Pages إضافي.
+4. للدخول لحساب موجود بمفتاح مرور، ادخل أولًا ثم اختر ربط Google من إنجازاتي؛ لا دمج تلقائيًا ولا نقل نقاط بين حسابين. الربط يحتاج دخولًا حديثًا خلال 10 دقائق، وGoogle واحد لكل حساب. الحساب الجديد يبدأ باسم Explorer ورمز استعادة يُعرض مرة واحدة. الاستعادة بالكود تزيل ربط Google القديم لحماية الحساب.
+
+`tests/google.mjs` يختبر توقيعات RSA فعلية وحماية الأصل وإعادة استخدام الرمز وعدم دمج الحسابات والحفاظ على النقاط وحذف الربط. الحسابات الحقيقية تُختبر بعد تفعيل بيانات Google؛ الاختبارات المحلية لا تطلب صلاحية حساب Google حقيقي.

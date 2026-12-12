@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {createServer} from 'node:http';
+import {chromium} from 'playwright-core';
+import {startProject} from './local-project.mjs';
+const root=fileURLToPath(new URL('../',import.meta.url)),dist=resolve(root,'dist');
+const demo=await startProject();let browser;
+const server=createServer(async(req,res)=>{try{
+  const url=new URL(req.url,'http://localhost');
+  if(url.pathname.startsWith('/api/')) {
+    const chunks=[];for await(const c of req)chunks.push(c);
+    const headers={Origin:demo.url};if(req.headers['content-type'])headers['Content-Type']=req.headers['content-type'];
+    const r=await fetch(demo.url+url.pathname+url.search,{method:req.method,headers,...(chunks.length?{body:Buffer.concat(chunks)}:{})});
+    res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));return;
+  }
+  let path=url.pathname==='/'?'/index.html':url.pathname;if(path.endsWith('/'))path+='index.html';
+  const file=resolve(dist,'.'+path);if(!file.startsWith(dist+ '/'.replace('/',process.platform==='win32'?'\\':'/'))){res.writeHead(404).end();return;}
+  const bytes=await readFile(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.png')?'image/png':'text/html; charset=utf-8');res.end(bytes);
+}catch{res.writeHead(404).end();}});
+try {
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+  await promisify(execFile)(process.execPath,['scripts/build.mjs','--preview'],{cwd:root,env:{...process.env,RP_API_BASE:origin,RP_SITE_KEY:'local-fixture',RP_PRIVACY_URL:'https://local.example.invalid/privacy.html',RP_SUBMISSIONS_ENABLED:'true',RP_SEO_OVERLAY:'false'}});
+  const html=await readFile(resolve(dist,'index.html'),'utf8');assert.ok(!/cdn.tailwindcss.com|unpkg.com/.test(html));
+  const mapUrl=html.match(/src="(\/assets\/map\.[^"]+\.js)"/)[1];const mapCode=await readFile(resolve(dist,mapUrl.slice(1)),'utf8');
+  assert.ok(!mapCode.includes('liveReviews'));assert.ok(Buffer.byteLength(mapCode)<650000,'Unused legacy review bodies must not return to the map bundle');
+  browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.setDefaultTimeout(15000);
+  const errors=[],externalCode=[],tiles=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(['script','stylesheet'].includes(r.resourceType())&&!r.url().startsWith(origin)&&!r.url().includes('challenges.cloudflare.com'))externalCode.push(r.url());if(r.url().includes('arcgisonline.com'))tiles.push(r.url());});
+  await page.route('https://challenges.cloudflare.com/**',r=>r.fulfill({contentType:'text/javascript',body:"window.turnstile={render(n,o){n.textContent='Local test challenge';o.callback('local-synthetic-challenge');return 0},remove(){},reset(){}}"}));
+  await page.route(/arcgisonline\.com|overpass|openstreetmap\.org/,r=>r.abort());
+  await page.goto(origin);await page.locator('#parksList article').first().waitFor();
+  assert.equal(await page.locator('#mapPanel').isVisible(),false);assert.equal(tiles.length,0,'A hidden mobile map must not request basemap tiles');
+  assert.ok(await page.locator('svg.lucide').count());
+  assert.equal(await page.evaluate(()=>{const first=document.querySelector('svg.lucide');lucide.createIcons();return first===document.querySelector('svg.lucide');}),true,'Icon refresh must preserve existing SVGs');
+  assert.equal(await page.locator('i[data-lucide]').count(),0);
+  assert.equal(await page.evaluate(()=>[...document.scripts].filter(s=>s.src).every(s=>s.defer)),true);
+  await page.locator('#searchInput').fill('Fairouz');await page.getByRole('heading',{name:'حديقة الفيروز',exact:true}).waitFor();
+  const firstTile=page.waitForRequest(r=>r.url().includes('arcgisonline.com'));
+  await page.locator('#parksList .park-map-btn').first().click();await page.locator('.leaflet-popup-content').waitFor();await firstTile;assert.ok(tiles.length>0);
+  await page.locator('#languageToggle').click();await page.getByRole('heading',{name:'Riyadh Parks Guide',exact:true}).waitFor();
+  await page.locator('#themeToggle').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  await page.getByRole('button',{name:'Contribute',exact:true}).click();await page.getByRole('heading',{name:'Contribute to Riyadh Parks Guide'}).waitFor();
+  const picker=page.getByRole('region',{name:'Choose the park location',exact:true});await picker.getByRole('button',{name:'Satellite',exact:true}).click();assert.equal(await picker.getAttribute('data-map-palette'),'natural');
+  assert.ok(await page.getByRole('button',{name:'Use my current location',exact:true}).isVisible());
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.goto(origin+'/?park=al-fairouz-awali&lang=en');await page.locator('.leaflet-popup-content').getByRole('heading',{name:'Al Fairouz Park',exact:true}).waitFor();
+  assert.deepEqual(errors,[]);assert.deepEqual(externalCode,[]);
+  console.log('Production visitor build: local deferred assets, compiled styles, stable SVGs, lazy mobile basemap, map deep links, bilingual search, themes and contribution pin picker passed.');
+} finally {await browser?.close();await new Promise(r=>server.close(r));await demo.close();}

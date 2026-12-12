@@ -3,6 +3,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import './sync-locales.mjs';
 import {buildSeo} from './seo.mjs';
+import {optimizeVisitor} from './visitor-assets.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const api=process.env.RP_API_BASE||'';
 const key=process.env.RP_SITE_KEY||'';
@@ -13,6 +14,9 @@ if(!preview&&!/^https:\/\/[a-z0-9.-]+$/.test(api)) throw Error('Set RP_API_BASE 
 if(enabled&&(!/^[A-Za-z0-9_-]{1,100}$/.test(key)||!/^https:\/\/[a-z0-9.-]+\/[a-z0-9/_-]+[.]html$/i.test(privacy))) throw Error('Enabling submissions requires RP_SITE_KEY and an HTTPS RP_PRIVACY_URL ending in .html.');
 if(enabled&&!api) throw Error('Submissions require RP_API_BASE.');
 let html=await readFile(resolve(root,'site/index.html'),'utf8');
+const out=resolve(root,'dist');
+await rm(out,{recursive:true,force:true});await mkdir(out);
+html=await optimizeVisitor({html,root,out});
 const marker='window.RP_API_BASE = ""; window.RP_SITE_KEY = ""; window.RP_PRIVACY_URL = "";';
 if(html.split(marker).length!==2) throw Error('Expected exactly one visitor configuration marker.');
 const js=value=>JSON.stringify(value).replaceAll('<','\\u003c');
@@ -21,8 +25,6 @@ const canonicalHead=path=>`<link rel="canonical" href="https://riyadhparks.com${
 html=html.replace('</head>',canonicalHead('/')+'</head>');
 html=html.replace('</head>','<meta name="description" content="دليل حدائق الرياض: ابحث حسب الحي والمرافق، واستكشف الحدائق على الخريطة واعثر على حديقة قريبة ومعلومات الزيارة والاتجاهات."><meta property="og:title" content="دليل حدائق الرياض"><meta property="og:description" content="اكتشف حدائق الرياض حسب الحي والمرافق مع خريطة تفاعلية واتجاهات الزيارة."><meta property="og:url" content="https://riyadhparks.com/"><meta property="og:type" content="website"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"دليل حدائق الرياض","alternateName":"Riyadh Parks Guide","url":"https://riyadhparks.com/","inLanguage":["ar","en"]}</script></head>');
 html=html.replace('</body>','<footer style="text-align:center;padding:16px"><a href="/parks/">دليل الحدائق حسب الحي</a> · <a href="/en/parks/" lang="en">Park directory in English</a> · <a href="/privacy.html">إشعار الخصوصية والتواصل</a></footer></body>');
-const out=resolve(root,'dist');
-await rm(out,{recursive:true,force:true});await mkdir(out);
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
 await copyFile(resolve(root,'site/analytics.js'),resolve(out,'analytics.js'));
 const privacyHtml=await readFile(resolve(root,'site/privacy.html'),'utf8');
@@ -39,5 +41,5 @@ if(process.env.RP_SEO_OVERLAY==='true') {
 const {parks:seoParks}=await buildSeo({root,out,api,overlay});
 html=html.replace('</head>',`<script>window.RP_SEO_IDS=new Set(${js(seoParks.map(p=>p.id))});</script></head>`);
 await writeFile(resolve(out,'index.html'),html);
-await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n');
+await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n');
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);

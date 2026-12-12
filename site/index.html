@@ -571,6 +571,7 @@
     let currentNearest = null;
 
     function renderMap() {
+      if (!mapVisible()) return;
       const openParkId = [...markerById].find(([, marker]) => marker.isPopupOpen())?.[0];
       markersLayer.clearLayers();
       userLayer.clearLayers();

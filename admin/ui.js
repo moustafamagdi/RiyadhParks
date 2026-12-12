@@ -8,19 +8,22 @@
   let theme = read('rp-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   theme=theme==='dark'?'dark':'light';
   const phrases = new Map(Object.entries(window.RP_EN || {}));
-  let fragments = [];
-  function rebuild() {
-    fragments=[...phrases].filter(([ar])=>ar.length>1&&/[\u0600-\u06ff]/.test(ar)).sort((a,b)=>b[0].length-a[0].length).map(([ar,en])=>{
+  let fragments;
+  const englishCache=new Map();
+  function fragmentPattern() {
+    if(fragments)return fragments;
+    const patterns=[...phrases].filter(([ar])=>ar.length>1&&/[\u0600-\u06ff]/.test(ar)).sort((a,b)=>b[0].length-a[0].length).map(([ar])=>{
       const escaped=ar.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
       const left=/^[\p{L}\p{M}\p{N}]/u.test(ar)?'(?<![\\p{L}\\p{M}\\p{N}])':'';
       const right=/[\p{L}\p{M}\p{N}]$/u.test(ar)?'(?![\\p{L}\\p{M}\\p{N}])':'';
-      return {en,pattern:new RegExp(left+escaped+right,'u')};
+      return left+escaped+right;
     });
+    fragments=new RegExp(patterns.join('|'),'gu');return fragments;
   }
-  rebuild();
   function english(value) {
     const text=String(value ?? '');
     if(!/[\u0600-\u06ff]/.test(text))return text;
+    if(englishCache.has(text))return englishCache.get(text);
     if(phrases.has(text)) return phrases.get(text);
     const trimmed=text.trim();
     if(phrases.has(trimmed)) return text.replace(trimmed,phrases.get(trimmed));
@@ -36,19 +39,15 @@
       [/^أقرب حديقة مطابقة هي "(.+)" \(([\d.]+) كم\)$/,(_,name,km)=>`The nearest matching park is "${english(name)}" (${km} km).`],
     ];
     for(const [pattern,replace] of patterns) if(pattern.test(trimmed)) return text.replace(trimmed,trimmed.replace(pattern,replace));
-    // Split using the original string, so English replacements are never translated twice.
-    let rest=text, result='';
-    while(rest) {
-      let earliest=-1, match;
-      for(const pair of fragments) { const found=pair.pattern.exec(rest),i=found?.index??-1; if(i>=0&&(earliest<0||i<earliest)){earliest=i;match={en:pair.en,length:found[0].length};if(i===0)break;} }
-      if(earliest<0){result+=rest;break;}
-      result+=rest.slice(0,earliest)+match.en;rest=rest.slice(earliest+match.length);
-    }
-    return result.replace(/([\d,.]+)\s*م²/g,'$1 m²').replace(/([\d.]+)\s*كم/g,'$1 km').replace(/([\d.]+)\s*ريال/g,'SAR $1').replace(/السبت:/g,'Saturday:').replace(/(\d)\s*ص(?=\s|$|[)–—])/g,'$1 AM').replace(/(\d)\s*م(?=\s|$|[)–—])/g,'$1 PM');
+    // One pass over the original string; generated translations are never re-translated.
+    const result=text.replace(fragmentPattern(),matched=>phrases.get(matched));
+    const output=result.replace(/([\d,.]+)\s*م²/g,'$1 m²').replace(/([\d.]+)\s*كم/g,'$1 km').replace(/([\d.]+)\s*ريال/g,'SAR $1').replace(/السبت:/g,'Saturday:').replace(/(\d)\s*ص(?=\s|$|[)–—])/g,'$1 AM').replace(/(\d)\s*م(?=\s|$|[)–—])/g,'$1 PM');
+    if(englishCache.size>3000)englishCache.clear();englishCache.set(text,output);return output;
   }
   const texts=new WeakMap(), attributes=new WeakMap(), bound=new WeakMap();
   const ignored=node=>node.parentElement?.closest('script,style,textarea,[data-original-content],[data-localized-content],.rp-preferences');
   function translateText(node) {
+    if(language==='ar'&&!texts.has(node))return;
     if(ignored(node))return;
     const old=texts.get(node), current=node.nodeValue;
     const source=old&&current===old.output?old.source:current;
@@ -57,6 +56,7 @@
   }
   function translateElement(element) {
     if(bound.has(element)){const value=String(bound.get(element)());if(element.textContent!==value)element.textContent=value;return;}
+    if(language==='ar'&&!attributes.has(element))return;
     if(element.closest('script,style,textarea,[data-original-content],.rp-preferences'))return;
     const saved=attributes.get(element)||{};
     for(const key of ['title','placeholder','aria-label','alt']) {
@@ -71,7 +71,8 @@
     if(root.nodeType===Node.TEXT_NODE){translateText(root);return;}
     if(root.nodeType!==Node.ELEMENT_NODE)return;
     translateElement(root);
-    const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+    if(root.matches('script,style,textarea,[data-original-content],.rp-preferences'))return;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,{acceptNode:node=>node.nodeType===Node.ELEMENT_NODE&&node.matches('script,style,textarea,[data-original-content],.rp-preferences')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
     let node;while((node=walker.nextNode()))node.nodeType===Node.TEXT_NODE?translateText(node):translateElement(node);
   }
   let langButton,themeButton;
@@ -107,7 +108,7 @@
     new MutationObserver(records=>{
       const roots=new Set();
       for(const record of records){if(record.type==='characterData')roots.add(record.target);else if(record.type==='attributes')roots.add(record.target);else for(const node of record.addedNodes)roots.add(node);}
-      for(const root of roots)if(root.isConnected)translate(root);
+      for(const root of roots){if(!root.isConnected)continue;let parent=root.parentNode,nested=false;while(parent){if(roots.has(parent)){nested=true;break;}parent=parent.parentNode;}if(!nested)translate(root);}
     }).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label','alt']});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();

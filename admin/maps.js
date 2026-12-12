@@ -14,7 +14,7 @@ window.RPMaps={attach(map){
   let streetButton,satelliteButton;
   function update(){
     const next=mode==='satellite'?satellite:(document.documentElement.dataset.theme==='dark'?dark:street);
-    if(active!==next){if(active)map.removeLayer(active);next.addTo(map);active=next;}
+    if(active!==next&&map.getContainer().getClientRects().length){if(active)map.removeLayer(active);next.addTo(map);active=next;}
     map.getContainer().dataset.basemap=mode;
     map.getContainer().dataset.mapPalette=mode==='satellite'?'natural':(document.documentElement.dataset.theme||'light');
     if(streetButton){
@@ -32,6 +32,7 @@ window.RPMaps={attach(map){
     L.DomEvent.disableClickPropagation(wrap);L.DomEvent.disableScrollPropagation(wrap);update();return wrap;
   };
   control.addTo(map);update();
+  const resize=new ResizeObserver(()=>update());resize.observe(map.getContainer());
   window.addEventListener('rpthemechange',update);window.addEventListener('rplanguagechange',update);
-  map.once('unload',()=>{window.removeEventListener('rpthemechange',update);window.removeEventListener('rplanguagechange',update);});
+  map.once('unload',()=>{resize.disconnect();window.removeEventListener('rpthemechange',update);window.removeEventListener('rplanguagechange',update);});
 }};

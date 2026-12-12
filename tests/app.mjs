@@ -26,7 +26,12 @@ try{
  const login=await page.evaluate(async()=>{const send=async(p,b)=>fetch('/api/member/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());const a=await send('login/options',{});return send('login/verify',{response:await RPPasskeys.startAuthentication({optionsJSON:a.options})});});assert.equal(login.ok,true,JSON.stringify(login));
  await page.evaluate(()=>fetch('/api/member/logout',{method:'POST'}));await cdp.send('WebAuthn.removeVirtualAuthenticator',{authenticatorId});({authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options}));
  const recovered=await page.evaluate(async code=>{const send=async(p,b)=>fetch('/api/member/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());const a=await send('recover/options',{recoveryCode:code});return send('recover/verify',{response:await RPPasskeys.startRegistration({optionsJSON:a.options})});},result.recoveryCode);assert.equal(recovered.ok,true,JSON.stringify(recovered));assert.notEqual(recovered.recoveryCode,result.recoveryCode);
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:20000});
+ try{await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:20000});}
+ catch(error){
+  const diagnostic=await page.evaluate(async()=>({readyState:document.readyState,secure:isSecureContext,registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,installing:r.installing?.state,waiting:r.waiting?.state,active:r.active?.state})),caches:await caches.keys()}));
+  throw new Error('Service worker did not control the page: '+JSON.stringify(diagnostic),{cause:error});
+ }
+
  assert.notEqual(await page.locator('#rpInstall').innerText(),'تحديث متاح');
  const swPath=new URL('../dist/sw.js',import.meta.url),originalSW=await readFile(swPath,'utf8');
  await page.evaluate(()=>window.testDraftMarker='preserved');

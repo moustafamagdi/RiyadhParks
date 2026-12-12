@@ -20,14 +20,15 @@ try{
  }
 
  assert.notEqual(await page.locator('#rpInstall').innerText(),'تحديث متاح');
- const swPath=new URL('../dist/sw.js',import.meta.url),originalSW=await readFile(swPath,'utf8');
+ const swPath=new URL('../dist/sw.js',import.meta.url),originalSW=await readFile(swPath,'utf8'),appPath=new URL('../dist/app.js',import.meta.url),originalApp=await readFile(appPath,'utf8');
  await page.evaluate(()=>window.testDraftMarker='preserved');
  try{
+   await writeFile(appPath,originalApp+'\nwindow.rpUpdatedVersion="test-new-version";');
    await writeFile(swPath,originalSW.replace('rp-public-','rp-public-update-test-'));
    await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
    await page.getByRole('button',{name:'تحديث متاح',exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.testDraftMarker),'preserved');
-   page.once('dialog',d=>d.accept());await Promise.all([page.waitForNavigation(),page.locator('#rpInstall').click()]);assert.equal(await page.evaluate(()=>window.testDraftMarker),undefined);
- }finally{await writeFile(swPath,originalSW);}
+   page.once('dialog',d=>d.accept());await Promise.all([page.waitForNavigation(),page.locator('#rpInstall').click()]);assert.equal(await page.evaluate(()=>window.testDraftMarker),undefined);assert.equal(await page.evaluate(()=>window.rpUpdatedVersion),'test-new-version','Updates must bypass old HTTP-cached app code');
+ }finally{await writeFile(swPath,originalSW);await writeFile(appPath,originalApp);}
  const cached=await page.evaluate(async()=>{const list=[];for(const name of await caches.keys())for(const r of await(await caches.open(name)).keys())list.push(r.url);return list;});assert.ok(cached.some(s=>s===origin+'/'));assert.ok(cached.every(s=>!s.includes('/api/')&&!s.includes('passkeys.')));
  // Google UI uses the official SDK only after an explicit click; API crypto is tested separately.
  await page.evaluate(()=>fetch('/api/member/logout',{method:'POST'}));

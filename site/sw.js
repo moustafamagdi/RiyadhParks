@@ -1,6 +1,6 @@
 /* Public app shell only. API, account, admin, challenges and third-party map tiles never enter Cache Storage. */
 const CACHE='rp-public-__VERSION__',PRECACHE=__PRECACHE__;
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PRECACHE))));
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PRECACHE.map(path=>new Request(path,{cache:'reload'}))))));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const name of await caches.keys())if(name.startsWith('rp-public-')&&name!==CACHE)await caches.delete(name);await self.clients.claim();})()));
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting();});
 const publicPage=path=>path==='/'||path==='/offline.html'||path==='/privacy'||path==='/privacy.html'||/^\/(en\/)?parks\/(?:[a-z0-9-]+\/?)?$/.test(path);

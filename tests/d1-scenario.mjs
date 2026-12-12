@@ -2,10 +2,12 @@ import {fileURLToPath} from 'node:url';
 import {Miniflare} from 'miniflare';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {build} from '../node_modules/esbuild/lib/main.js';
 const root=fileURLToPath(new URL('..',import.meta.url)).slice(0,-1);
 const modules=['app.js','base-ids.js'].map(path=>({type:'ESModule',path:`${root}/worker/${path}`}));
 modules.unshift({type:'ESModule',path:`${root}/worker/local-test-only.js`,contents:`import {createApp} from './app.js'; export default createApp({verifyAdmin:async()=>({email:'owner@example.test'}),verifyVisitor:async()=>true});`});
-const mf=new Miniflare({modules,modulesRoot:`${root}/worker`,compatibilityDate:'2026-08-06',d1Databases:['DB'],bindings:{COMMUNITY_MODE:'complete', SUBMISSIONS_ENABLED:'true',PRIVACY_NOTICE_URL:'https://site.example/privacy.html',RATE_KEY:'local-fixture-not-a-deployed-secret',SITE_ORIGIN:'https://site.example'}});
+const bundled=await build({stdin:{contents:modules[0].contents,resolveDir:`${root}/worker`},bundle:true,write:false,format:'esm',platform:'browser',target:'es2022'});
+const mf=new Miniflare({modules:[{type:'ESModule',path:modules[0].path,contents:bundled.outputFiles[0].text}],modulesRoot:`${root}/worker`,compatibilityDate:'2026-08-06',d1Databases:['DB'],bindings:{COMMUNITY_MODE:'complete', SUBMISSIONS_ENABLED:'true',PRIVACY_NOTICE_URL:'https://site.example/privacy.html',RATE_KEY:'local-fixture-not-a-deployed-secret',SITE_ORIGIN:'https://site.example'}});
 try {
 const db=await mf.getD1Database('DB');
 const sql=readFileSync(`${root}/worker/schema.sql`,'utf8').replace(/--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);

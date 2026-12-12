@@ -3,6 +3,7 @@ import {resolve,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import './sync-locales.mjs';
 import {buildSeo} from './seo.mjs';
+import {preparePwa,finishPwa} from './pwa.mjs';
 import {optimizeVisitor} from './visitor-assets.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const api=process.env.RP_API_BASE||'';
@@ -21,6 +22,8 @@ const marker='window.RP_API_BASE = ""; window.RP_SITE_KEY = ""; window.RP_PRIVAC
 if(html.split(marker).length!==2) throw Error('Expected exactly one visitor configuration marker.');
 const js=value=>JSON.stringify(value).replaceAll('<','\\u003c');
 html=html.replace(marker,`window.RP_API_BASE = ${js(api)}; window.RP_SITE_KEY = ${js(enabled?key:'')}; window.RP_PRIVACY_URL = ${js(enabled?privacy:'')};`);
+const pwa=await preparePwa({root,out,key:enabled?key:'',members:process.env.RP_MEMBERS_ENABLED==='true'});
+html=html.replace('</head>',pwa.head+'</head>').replace('</header>',pwa.toolbar+'</header>');
 const canonicalHead=path=>`<link rel="canonical" href="https://riyadhparks.com${path}">`;
 html=html.replace('</head>',canonicalHead('/')+'</head>');
 html=html.replace('</head>','<meta name="description" content="دليل حدائق الرياض: ابحث حسب الحي والمرافق، واستكشف الحدائق على الخريطة واعثر على حديقة قريبة ومعلومات الزيارة والاتجاهات."><meta property="og:title" content="دليل حدائق الرياض"><meta property="og:description" content="اكتشف حدائق الرياض حسب الحي والمرافق مع خريطة تفاعلية واتجاهات الزيارة."><meta property="og:url" content="https://riyadhparks.com/"><meta property="og:type" content="website"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"دليل حدائق الرياض","alternateName":"Riyadh Parks Guide","url":"https://riyadhparks.com/","inLanguage":["ar","en"]}</script></head>');
@@ -28,7 +31,7 @@ html=html.replace('</body>','<footer style="text-align:center;padding:16px"><a h
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
 await copyFile(resolve(root,'site/analytics.js'),resolve(out,'analytics.js'));
 const privacyHtml=await readFile(resolve(root,'site/privacy.html'),'utf8');
-await writeFile(resolve(out,'privacy.html'),privacyHtml.replace('</head>',canonicalHead('/privacy')+'</head>'));
+await writeFile(resolve(out,'privacy.html'),privacyHtml.replace('</head>',canonicalHead('/privacy')+pwa.head+'</head>').replace('<main>',pwa.toolbar+'<main>'));
 for(const file of ['ui.js','ui.css','locale-en.js','maps.js']) await copyFile(resolve(root,'admin',file),resolve(out,file));
 for(const file of ['seo.js','seo.css'])await copyFile(resolve(root,'site',file),resolve(out,file));
 let overlay={};
@@ -38,10 +41,14 @@ if(process.env.RP_SEO_OVERLAY==='true') {
   if(!response.ok)throw Error('Cannot publish stale SEO catalogue: public overlay HTTP '+response.status);
   overlay=await response.json();if(overlay.ok!==true||!overlay.overrides||!Array.isArray(overlay.addedParks))throw Error('Invalid public SEO overlay.');
 }
-const {parks:seoParks}=await buildSeo({root,out,api,overlay});
+const {parks:seoParks}=await buildSeo({root,out,api,overlay,pwa});
 html=html.replace(/(<span id="headerCountBadge"[^>]*>)[^<]*/,`$1${seoParks.length} من ${seoParks.length} حديقة`);
 html=html.replace(/(<span id="resultsSummary"[^>]*>)[^<]*/,`$1عرض ${seoParks.length} حديقة مطابقة`);
 html=html.replace('</head>',`<script>window.RP_SEO_IDS=new Set(${js(seoParks.map(p=>p.id))});</script></head>`);
 await writeFile(resolve(out,'index.html'),html);
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n');
+await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+'/sw.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n  Cache-Control: no-cache\n/offline.html\n  X-Robots-Tag: noindex\n');
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);
+
+await writeFile(resolve(out,'offline.html'),`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Offline — Riyadh Parks</title><link rel="stylesheet" href="/seo.css">${pwa.head}</head><body>${pwa.toolbar}<main><h1>أنت غير متصل / You are offline</h1><p>المفضلة والصفحات المحفوظة متاحة. الخريطة والحسابات والإرسال تحتاج اتصالًا.</p><p>Favorites and previously saved pages are available. Maps, accounts and submissions need a connection.</p><a href="/">الدليل / Guide</a></main></body></html>`);
+await finishPwa({root,out});

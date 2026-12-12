@@ -60,5 +60,6 @@ export function makeD1(db) {
 }
 
 export function loadSchema(d1, schemaSql) {
+  d1._db.exec('PRAGMA foreign_keys=ON');
   d1._db.exec(schemaSql);
 }

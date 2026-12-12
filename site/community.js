@@ -182,13 +182,14 @@
     const link=window.RP_PRIVACY_URL;
     p.append(el('span','',' إذا أضفت نصًا لتقييمك، قد يظهر بعد الموافقة؛ ترك النص فارغًا لا يمنع إرسال النجوم. '));
     if (link) {const a=el('a','underline','إشعار الخصوصية');a.href=link;p.append(a);}
+    if(window.RP_MEMBERS_ENABLED===true){const hint=el('button','block underline mt-2',window.RPUI?.language==='en'?'Optional: sign in under My achievements before sending to earn points after approval.':'اختياري: سجّل دخولك من إنجازاتي قبل الإرسال لتجمع نقاطًا بعد الاعتماد.');hint.type='button';hint.setAttribute('data-original-content','');hint.addEventListener('click',()=>window.RPApp?.openAccount());p.append(hint);}
     return p;
   }
   async function mountChallenge() {
     if (!TURNSTILE || !window.RP_PRIVACY_URL) return;
     const slot = el('div', 'mt-3'); bodyEl.appendChild(slot);
     try {
-      widgetLoader ||= new Promise((resolve, reject) => {
+      if (!window.turnstile) widgetLoader ||= new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
         script.onload = resolve; script.onerror = reject; document.head.appendChild(script);
@@ -204,11 +205,11 @@
     payload.challenge = challenge;
     btn.disabled = true;
     try {
-      const res = await fetch(API + '/api/submissions', {
+      const res = await (window.RPApp ? window.RPApp.submit(payload,API) : fetch(API + '/api/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
-      });
+      }));
       const data = await res.json();
       if (widget !== null) { window.turnstile?.reset(widget); challenge=''; }
       if (!res.ok || !data.ok) {
@@ -220,6 +221,7 @@
           bad_region: 'اختر المنطقة من القائمة.',
           outside_riyadh: 'الإحداثيات خارج نطاق الرياض.',
           submissions_disabled: 'المشاركة متوقفة مؤقتًا. حاول لاحقًا.',
+          login_required: 'جلسة الحساب انتهت. افتح إنجازاتي وسجّل الدخول ثم أعد الإرسال.',
           personal_data: 'احذف البريد الإلكتروني أو رقم الهاتف من نص التقييم.',
           challenge_required: 'التحقق لم يكتمل. حاول مرة أخرى.',
           bad_url: 'رابط الخريطة يجب أن يكون رابط خرائط جوجل.',
@@ -230,7 +232,8 @@
       }
       clearChallenge(); form.hidden=true;
       const ack=el('div','space-y-2 text-sm');ack.setAttribute('role','status');
-      ack.append(el('p','font-bold','وصلت مشاركتك للمراجعة.'))
+      ack.append(el('p','font-bold','وصلت مشاركتك للمراجعة.'));
+      if(data.linked)ack.append(el('p','',window.RPUI?.language==='en'?'Linked to your account. Eligible points are awarded after approval.':'اتربطت بحسابك. تُضاف النقاط المستحقة بعد الاعتماد.'));
       if(data.id){ack.append(el('p','','احتفظ بالمرجع لو احتجت تطلب حذف المشاركة:'),el('code','block break-all',data.id));}
       bodyEl.append(ack);
     } catch {

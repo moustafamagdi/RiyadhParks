@@ -698,7 +698,7 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <h2 class="text-sm font-bold text-slate-900">${rpEscape(park.name)}</h2>
+                <h2 class="text-sm font-bold text-slate-900">${rpEscape(park.name)}</h2><button type="button" class="rp-favorite-button" data-rp-favorite="${rpEscape(park.id)}" aria-label="حفظ الحديقة في المفضلة" aria-pressed="false">♡</button>
                 ${isNearest ? '<span class="text-[10px] font-bold bg-amber-700 text-white px-1.5 py-0.5 rounded-full">الأقرب</span>' : ''}
               </div>
               <p class="text-xs text-slate-500 mt-0.5">${rpEscape(park.district)} • ${rpEscape(park.region)}</p>
@@ -729,7 +729,7 @@
         `;
 
         card.addEventListener('click', (e) => {
-          if (e.target.closest('.park-dir-link,.park-detail-link')) return;
+          if (e.target.closest('.park-dir-link,.park-detail-link,[data-rp-favorite]')) return;
           selectPark(park.id);
         });
 
@@ -749,6 +749,7 @@
       }
 
       lucide.createIcons();
+      window.dispatchEvent(new Event("rpparksrendered"));
     }
 
     function renderStatusAndBanner() {
@@ -795,6 +796,7 @@
       }
     }
 
+    window.RPParks={get:()=>state.parks};
     function renderAll() {
       currentFiltered = getFilteredParks();
       currentNearest = getNearestPark(currentFiltered);
@@ -803,6 +805,7 @@
       renderMap();
       renderListOnly();
       lucide.createIcons();
+      window.dispatchEvent(new Event("rpparksrendered"));
     }
 
     function fitLocationOnMap(nearest) {

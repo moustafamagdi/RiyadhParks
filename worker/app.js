@@ -1,4 +1,5 @@
 import baseIds from './base-ids.js';
+import {handleMemberRequest,rewardStatements,revokeRewards} from './members.js';
 const BASE_ID_SET = new Set(baseIds);
 /**
  * RiyadhParks Community API — request handling (storage: Cloudflare D1).
@@ -53,6 +54,7 @@ async function handleRequest(request, env, ctx, verifyAdmin, verifyVisitor) {
   };
 
   try {
+    if(path.startsWith('/api/member/'))return await handleMemberRequest(request,env,{verifyVisitor,createSubmission,hashIp});
     if (path === '/api/admin/capabilities' && request.method === 'GET') {
       if (!(await admin())) return deny(cors);
       return json({ok:true,community},200,cors);
@@ -192,7 +194,7 @@ async function analyticsReport(env,requestedDays) {
   return {ok:true,days,from,through,timeZone:'Asia/Riyadh',totals:{opens:total.opens||0,directions:total.directions||0},parks:results[1].results,daily:results[2].results};
 }
 
-async function createSubmission(request, env, verifyVisitor) {
+async function createSubmission(request, env, verifyVisitor, member=null) {
   const body = await readJson(request);
   if (!body) return { ok: false, error: 'invalid_json' };
 
@@ -252,10 +254,13 @@ async function createSubmission(request, env, verifyVisitor) {
   const rl = await rateLimit(env, request);
   if (!rl.ok) return { ok:false,error:'rate_limited',retryAfterMinutes:rl.retryAfterMinutes };
   const id = 'sub-' + crypto.randomUUID();
-  const result=await env.DB.prepare(
+  const insertion=env.DB.prepare(
     "INSERT INTO submissions (id,type,park_id,payload,status,submitted_at) SELECT ?,?,?,?,'pending',? WHERE (SELECT COUNT(*) FROM submissions WHERE status='pending')<100"
-  ).bind(id,type,parkId,JSON.stringify(payload),new Date().toISOString()).run();
-  return result.meta.changes===1 ? {ok:true,id} : bad('queue_full');
+  ).bind(id,type,parkId,JSON.stringify(payload),new Date().toISOString());
+  const statements=[insertion];
+  if(member)statements.push(env.DB.prepare('INSERT INTO member_submissions(submission_id,member_id) SELECT id,? FROM submissions WHERE id=?').bind(member.id,id));
+  const [result]=await env.DB.batch(statements);
+  return result.meta.changes===1 ? {ok:true,id,...(member?{linked:true}:{})} : bad('queue_full');
 }
 
 /* ---------------- admin ---------------- */
@@ -370,7 +375,7 @@ async function decideSubmission(request, env, id, actor) {
   const hist = env.DB.prepare(
     "INSERT INTO history (ts, actor, kind, target, summary, ref_id, before_json, after_json) VALUES (?, ?, 'submission-approve', ?, ?, ?, ?, ?)"
   ).bind(now, actor, target, summarize(rec.type, rec.park_id, rec.payload), id, beforeJson, afterJson);
-  const results = await commit(env, rev, [claim, ...statements, hist]);
+  const results = await commit(env, rev, [claim, ...statements, hist,...rewardStatements(env,rec,payload,target)]);
   if (results[0].meta.changes === 0) return { ok: false, error: 'already_decided', status: rec.status };
   return { ok: true, status: 'approved', target };
 }
@@ -543,7 +548,7 @@ async function rollback(request, env, actor) {
   const log = env.DB.prepare(
     "INSERT INTO history (ts, actor, kind, target, summary, ref_id, before_json, after_json) VALUES (?, ?, 'rollback', ?, ?, ?, ?, ?)"
   ).bind(now, actor, entry.target, 'تراجع عن: ' + (entry.summary || entry.kind), String(seq), isReview ? JSON.stringify({id:after.id}) : entry.after_json, entry.before_json);
-  const results = await commit(env, rev, [claim, ...undoStatements, log]);
+  const results = await commit(env, rev, [claim, ...undoStatements, log,...(entry.kind==='submission-approve'?revokeRewards(env,entry.ref_id):[])]);
   if (results[0].meta.changes === 0) return { ok: false, error: 'already_reverted' };
   return { ok: true, target: entry.target };
 }
@@ -557,6 +562,7 @@ async function eraseReview(request,env,actor) {
   if (!rec) return bad('not_found');
   const reviewId=rec.approved_target;
   await commit(env,rev,[
+    ...revokeRewards(env,id),
     env.DB.prepare('DELETE FROM reviews WHERE id=?').bind(reviewId),
     env.DB.prepare('DELETE FROM submissions WHERE id=?').bind(id),
     env.DB.prepare("UPDATE history SET before_json=NULL,after_json=NULL,reverted=1 WHERE ref_id=? AND kind LIKE 'submission-%'").bind(id),

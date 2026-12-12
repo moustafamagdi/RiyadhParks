@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {chromium} from 'playwright-core';
+import {startProject} from './local-project.mjs';
+execFileSync(process.execPath,['scripts/build.mjs','--preview'],{cwd:new URL('../',import.meta.url),env:{...process.env,RP_MEMBERS_ENABLED:'true',RP_API_BASE:'https://local.example.invalid',RP_SITE_KEY:'local-fixture',RP_SUBMISSIONS_ENABLED:'true',RP_PRIVACY_URL:'https://local.example.invalid/privacy.html'},stdio:'pipe'});
+const demo=await startProject(0,{members:true,built:true}),origin=demo.url.replace('127.0.0.1','localhost');
+const browser=await chromium.launch({executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',args:['--no-sandbox']});
+try{
+ const context=await browser.newContext(),page=await context.newPage();page.setDefaultTimeout(20000);
+ await page.route(/arcgisonline\.com|overpass|openstreetmap\.org|local\.example\.invalid/,r=>r.abort());
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(origin);await page.locator('#parksList article').first().waitFor();
+ await page.locator('[data-rp-favorite]').first().click();assert.equal(await page.locator('[data-rp-favorite]').first().getAttribute('aria-pressed'),'true');
+ await page.reload();await page.locator('[data-rp-favorite][aria-pressed=true]').first().waitFor();
+ const cdp=await context.newCDPSession(page);await cdp.send('WebAuthn.enable');
+ const options={protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true};
+ let {authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options});
+ await page.locator('#rpAccount').click();await page.locator('input[name=alias]').fill('Local Explorer');
+ await page.getByRole('button',{name:'إنشاء حساب بمفتاح مرور',exact:true}).click();await page.locator('.rp-recovery-code').waitFor();
+ const result={ok:true,recoveryCode:await page.locator('.rp-recovery-code').innerText()};assert.match(result.recoveryCode,/^RP-/);await page.keyboard.press('Escape');
+ assert.equal((await page.evaluate(()=>fetch('/api/member/me').then(r=>r.json()))).member.alias,'Local Explorer');
+ await page.locator('#rpAccount').click();await page.getByText('Local Explorer',{exact:true}).waitFor();assert.match(await page.locator('.rp-app-dialog').innerText(),/Local Explorer/);await page.keyboard.press('Escape');
+ await page.evaluate(()=>fetch('/api/member/logout',{method:'POST'}));
+ assert.equal((await page.evaluate(()=>fetch('/api/member/me').then(r=>r.json()))).member,null);
+ const login=await page.evaluate(async()=>{const send=async(p,b)=>fetch('/api/member/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());const a=await send('login/options',{});return send('login/verify',{response:await RPPasskeys.startAuthentication({optionsJSON:a.options})});});assert.equal(login.ok,true,JSON.stringify(login));
+ await page.evaluate(()=>fetch('/api/member/logout',{method:'POST'}));await cdp.send('WebAuthn.removeVirtualAuthenticator',{authenticatorId});({authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options}));
+ const recovered=await page.evaluate(async code=>{const send=async(p,b)=>fetch('/api/member/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());const a=await send('recover/options',{recoveryCode:code});return send('recover/verify',{response:await RPPasskeys.startRegistration({optionsJSON:a.options})});},result.recoveryCode);assert.equal(recovered.ok,true,JSON.stringify(recovered));assert.notEqual(recovered.recoveryCode,result.recoveryCode);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:20000});
+ const cached=await page.evaluate(async()=>{const list=[];for(const name of await caches.keys())for(const r of await(await caches.open(name)).keys())list.push(r.url);return list;});assert.ok(cached.some(s=>s===origin+'/'));assert.ok(cached.every(s=>!s.includes('/api/')&&!s.includes('passkeys.')));
+ await context.setOffline(true);await page.reload();await page.locator('#parksList article').first().waitFor();await page.locator('#rpFavorites').click();await page.locator('.rp-app-favorite').waitFor();assert.match(await page.locator('.rp-app-dialog').innerText(),/Local|حديقة|Park/);
+ assert.deepEqual(errors,[]);console.log('App: real WebAuthn signatures verified in workerd, login, recovery rotation, private profile UI, persisted favorites, public-only SW cache and offline catalogue passed.');
+}finally{await browser.close();await demo.close();}

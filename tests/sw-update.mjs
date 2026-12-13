@@ -14,12 +14,26 @@ const browser=await chromium.launch({executablePath:process.env.CHROME||'C:/Prog
 try{
  // No Playwright request routing: it disables the HTTP cache this regression needs to exercise.
  const page=await browser.newPage(),origin='http://localhost:'+server.address().port;await page.goto(origin);
- await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration();return !!navigator.serviceWorker.controller&&r?.active?.state==='activated'&&!r.installing&&!r.waiting;});assert.equal(await page.evaluate(()=>window.appVersion),1);
- version=2;await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
- // Retain the exact waiting worker we observed; do not race another registration snapshot.
- const waiting=await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration()).waiting);
+ await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated');assert.equal(await page.evaluate(()=>window.appVersion),1);
+ version=2;
+ await page.evaluate(async()=>{
+  const registration=await navigator.serviceWorker.getRegistration();
+  await new Promise((resolve,reject)=>{
+   const timeout=setTimeout(()=>reject(Error('Update did not install')),15000);
+   registration.addEventListener('updatefound',()=>{
+    const worker=registration.installing;
+    const changed=()=>{
+     if(worker.state==='installed'){window.fixtureWaitingWorker=worker;clearTimeout(timeout);resolve();}
+     if(worker.state==='redundant'){clearTimeout(timeout);reject(Error('Update failed to install'));}
+    };
+    worker.addEventListener('statechange',changed);changed();
+   },{once:true});
+   registration.update().catch(reject);
+  });
+ });
+ assert.equal(await page.evaluate(()=>window.fixtureWaitingWorker.state),'installed','New workers must wait for explicit activation');
  assert.equal(await page.evaluate(()=>window.appVersion),1,'New workers must wait for user activation');
- await waiting.evaluate(async worker=>{await new Promise(resolve=>{navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});worker.postMessage({type:'SKIP_WAITING'});});});await waiting.dispose();
+ await page.evaluate(async()=>{await new Promise(resolve=>{navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});window.fixtureWaitingWorker.postMessage({type:'SKIP_WAITING'});});});
  await page.reload();assert.equal(await page.evaluate(()=>window.appVersion),2,'Updated app must replace long-lived HTTP-cached code');
  console.log('Service worker update: replaced long-lived HTTP-cached app code after explicit activation without request interception.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

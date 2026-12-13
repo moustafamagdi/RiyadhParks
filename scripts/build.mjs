@@ -53,5 +53,5 @@ await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);
 
 await writeFile(resolve(out,'offline.html'),`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Offline — Riyadh Parks</title><link rel="stylesheet" href="/seo.css">${pwa.head}</head><body>${pwa.toolbar}<main><h1>أنت غير متصل / You are offline</h1><p>المفضلة والصفحات المحفوظة متاحة. الخريطة والحسابات والإرسال تحتاج اتصالًا.</p><p>Favorites and previously saved pages are available. Maps, accounts and submissions need a connection.</p><a href="/">الدليل / Guide</a></main></body></html>`);
-await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+['app.js','app.css','ui.js','ui.css','locale-en.js','maps.js','analytics.js','seo.js','seo.css'].map(file=>'/'+file+'\n  Cache-Control: no-cache\n').join(''));
+await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+['app.js','app.css','social.js','ui.js','ui.css','locale-en.js','maps.js','analytics.js','seo.js','seo.css'].map(file=>'/'+file+'\n  Cache-Control: no-cache\n').join(''));
 await finishPwa({root,out});

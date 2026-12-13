@@ -1,3 +1,4 @@
+import {socialRequest} from './social.js';
 import {shareRequest} from './shares.js';
 import {visitRequest} from './visits.js';
 import {verifyGoogleToken} from './google.js';
@@ -70,6 +71,7 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
     catch(error){if(/UNIQUE constraint failed/i.test(String(error)))return fail('alias_taken',409);throw error;}
     return reply({ok:true});
   }
+  if(path==='/api/member/social'||path.startsWith('/api/member/social/'))return socialRequest(request,env,member,{reply,fail,bodyOf,limited,hashIp});
   if(path.startsWith('/api/member/share-'))return shareRequest(request,env,member,{reply,fail,bodyOf,limited,hashIp});
   if(path.startsWith('/api/member/visit-'))return visitRequest(request,env,member,{reply,fail,bodyOf,limited,hashIp});
   const googleEnabled=env.GOOGLE_ENABLED==='true'&&/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(env.GOOGLE_CLIENT_ID||'');
@@ -128,6 +130,8 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
     await env.DB.batch([
       env.DB.prepare("DELETE FROM submissions WHERE id IN (SELECT submission_id FROM member_submissions WHERE member_id=?) AND status IN ('pending','rejected')").bind(member.id),
       env.DB.prepare('UPDATE admin_revision SET rev=rev+1 WHERE id=1 AND changes()>0'),
+      env.DB.prepare('UPDATE social_trips SET rev=rev+1,final_park=NULL WHERE id IN (SELECT trip_id FROM social_trip_members WHERE member_id=?)').bind(member.id),
+      env.DB.prepare('UPDATE social_trip_members SET vote=NULL WHERE trip_id IN (SELECT trip_id FROM social_trip_members WHERE member_id=?)').bind(member.id),
       env.DB.prepare('DELETE FROM members WHERE id=?').bind(member.id),
     ]);return reply({ok:true},200,[cookie(SESSION,'',0)]);
   }

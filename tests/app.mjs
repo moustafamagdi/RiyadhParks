@@ -19,14 +19,14 @@ try{
   throw new Error('Service worker did not control the page: '+JSON.stringify(diagnostic),{cause:error});
  }
 
- assert.notEqual(await page.locator('#rpInstall').innerText(),'تحديث متاح');
+ assert.notEqual(await page.locator('#rpInstall').innerText(),'تحديث متاح');await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));assert.equal(await page.locator('#rpInstall').isVisible(),false);
  const swPath=new URL('../dist/sw.js',import.meta.url),originalSW=await readFile(swPath,'utf8'),appPath=new URL('../dist/app.js',import.meta.url),originalApp=await readFile(appPath,'utf8');
  await page.evaluate(()=>window.testDraftMarker='preserved');
  try{
    await writeFile(appPath,originalApp+'\nwindow.rpUpdatedVersion="test-new-version";');
    await writeFile(swPath,originalSW.replace('rp-public-','rp-public-update-test-'));
    await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
-   await page.getByRole('button',{name:'تحديث متاح',exact:true}).waitFor();assert.equal(await page.evaluate(()=>window.testDraftMarker),'preserved');
+   await page.getByRole('button',{name:'تحديث متاح',exact:true}).waitFor();assert.match(await page.locator('#rpInstall').getAttribute('class'),/rp-update-available/);assert.equal(await page.locator('#rpInstall').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(251, 191, 36)');assert.equal(await page.evaluate(()=>window.testDraftMarker),'preserved');
    page.once('dialog',d=>d.accept());await Promise.all([page.waitForNavigation(),page.locator('#rpInstall').click()]);assert.equal(await page.evaluate(()=>window.testDraftMarker),undefined);assert.equal(await page.evaluate(()=>window.rpUpdatedVersion),'test-new-version','Updates must bypass old HTTP-cached app code');
  }finally{await writeFile(swPath,originalSW);await writeFile(appPath,originalApp);}
  const cached=await page.evaluate(async()=>{const list=[];for(const name of await caches.keys())for(const r of await(await caches.open(name)).keys())list.push(r.url);return list;});assert.ok(cached.some(s=>s===origin+'/'));assert.ok(cached.every(s=>!s.includes('/api/')&&!s.includes('passkeys.')));

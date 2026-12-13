@@ -16,11 +16,26 @@ export async function preparePwa({root,out,key,members}) {
   return {head,toolbar};
 }
 
+export const PUBLIC_ASSETS=['/app.js','/app.css','/social.js','/navigation.js','/ui.js','/ui.css','/locale-en.js','/maps.js','/community.js','/analytics.js','/seo.js','/seo.css'];
+// A new HTML document must never combine old HTTP-cached code with new markup.
+// Content revisions also work while an older service worker awaits activation.
+export async function revisionPublicAssets(out){
+  const versions=new Map();
+  for(const path of PUBLIC_ASSETS)versions.set(path,createHash('sha256').update(await readFile(resolve(out,path.slice(1)))).digest('hex').slice(0,16));
+  for(const file of (await readdir(out,{recursive:true})).filter(f=>f.endsWith('.html'))){
+    const path=resolve(out,file),html=await readFile(path,'utf8');
+    const updated=html.replace(/\b(src|href)="(\/[^"?]+)(?:\?v=[a-f0-9]+)?"/g,(match,attribute,url)=>versions.has(url)?`${attribute}="${url}?v=${versions.get(url)}"`:match);
+    if(updated!==html)await writeFile(path,updated);
+  }
+  return [...versions].map(([path,version])=>path+'?v='+version);
+}
+
 export async function finishPwa({root,out}) {
+  const revisioned=await revisionPublicAssets(out);
   const files=await readdir(resolve(out,'assets'));
-  const precache=['/','/offline.html','/app.js','/app.css','/social.js','/navigation.js','/ui.js','/ui.css','/locale-en.js','/maps.js','/community.js','/analytics.js','/seo.js','/seo.css','/vendor/leaflet/leaflet.js','/vendor/leaflet/leaflet.css',...files.map(f=>'/assets/'+f)];
+  const precache=['/','/offline.html',...PUBLIC_ASSETS,...revisioned,'/vendor/leaflet/leaflet.js','/vendor/leaflet/leaflet.css',...files.map(f=>'/assets/'+f)];
   const source=await readFile(resolve(root,'site/sw.js'),'utf8'),hasher=createHash('sha256').update(source);
-  for(const path of precache)hasher.update(await readFile(resolve(out,path==='/'?'index.html':path.slice(1))));
+  for(const path of precache)hasher.update(await readFile(resolve(out,path==='/'?'index.html':path.slice(1).split('?')[0])));
   await writeFile(resolve(out,'sw.js'),source.replace('__VERSION__',hasher.digest('hex').slice(0,16)).replace('__PRECACHE__',JSON.stringify(precache)));
   await writeFile(resolve(out,'_routes.json'),JSON.stringify({version:1,include:['/api/member/*'],exclude:[]}));
 }

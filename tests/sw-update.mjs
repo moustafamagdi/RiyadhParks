@@ -14,7 +14,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME||'C:/Prog
 try{
  // No Playwright request routing: it disables the HTTP cache this regression needs to exercise.
  const page=await browser.newPage(),origin='http://localhost:'+server.address().port;await page.goto(origin);
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller);assert.equal(await page.evaluate(()=>window.appVersion),1);
+ await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration();return !!navigator.serviceWorker.controller&&r?.active?.state==='activated'&&!r.installing&&!r.waiting;});assert.equal(await page.evaluate(()=>window.appVersion),1);
  version=2;await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
  await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
  assert.equal(await page.evaluate(()=>window.appVersion),1,'New workers must wait for user activation');

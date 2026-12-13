@@ -10,11 +10,12 @@ globalThis.fetch=async(url,options)=>{calls++;requestUrl=new URL(url);requestOpt
 const feature=(lng,lat,extra={})=>({geometry:{type:'Point',coordinates:[lng,lat]},properties:{name:'المعيزلية',countrycode:'SA',...extra}});
 try{
  assert.equal((await send(payload,{headers:{}})).status,401);assert.equal((await send(payload,{headers:{...headers,Origin:'https://evil.invalid'}})).status,403);
- for(const body of [{query:'ab',language:'ar'},{query:'x'.repeat(161),language:'en'},{query:'person@example.com',language:'ar'},{query:'0551234567',language:'ar'},{...payload,url:'http://localhost'},{...payload,language:'invalid'}])assert.equal((await send(body)).status,400);
+ for(const body of [{query:'ab',language:'ar'},{query:'x'.repeat(161),language:'en'},{query:'person@example.com',language:'ar'},{query:'0551234567',language:'ar'},{query:'055 123 4567',language:'ar'},{...payload,url:'http://localhost'},{...payload,language:'invalid'}])assert.equal((await send(body)).status,400);
  assert.equal(calls,0);const local=await send({query:'حي المعيزلية',language:'ar'});assert.equal(local.data.results[0].lng,46.84497);assert.equal(calls,0);
  response=()=>Response.json({features:[feature(46.84497,24.78512),feature(46.84497,24.78512),feature(10,10),feature(46.8,24.7,{countrycode:'DE'}),{geometry:{type:'Polygon',coordinates:[46.8,24.7]}}]});
  let out=await send();assert.equal(out.status,200);assert.equal(out.data.results.length,1);assert.equal(out.data.results[0].lat,24.78512);assert.match(out.data.attribution,/OpenStreetMap/);assert.equal(requestUrl.hostname,'photon.komoot.io');assert.equal(requestUrl.searchParams.get('bbox'),'46.0,23.9,47.6,25.3');assert.equal(requestUrl.searchParams.get('countrycode'),'SA');assert.equal(requestUrl.searchParams.get('q'),payload.query);assert.match(requestOptions.headers['User-Agent'],/RiyadhParks/);
  assert.equal((await send()).data.error,'address_busy');assert.equal(calls,1);
+ clearGate();assert.equal((await send({query:'1234 شارع عام الرياض 12345',language:'ar'})).status,200,'Building and postcode numbers separated by a street name are valid addresses');
  clearGate();out=await send({...payload,language:'en'});assert.equal(out.status,200);assert.equal(requestUrl.searchParams.get('lang'),'en');
  clearGate();response=()=>Response.json({features:[]});assert.deepEqual((await send()).data.results,[]);
  clearGate();response=()=>new Response('Unavailable',{status:503});assert.equal((await send()).status,503);

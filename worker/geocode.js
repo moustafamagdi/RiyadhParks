@@ -2,7 +2,8 @@
 export async function addressSearch(request,env,member,{reply,fail,bodyOf,limited,hashIp},fetcher=fetch){
  if(request.method!=='POST')return fail('not_found',404);
  const body=await bodyOf(request),query=typeof body?.query==='string'?body.query.normalize('NFC').trim().replace(/\s+/gu,' '):'';
- if(!body||Object.keys(body).some(k=>!['query','language'].includes(k))||query.length<3||query.length>160||/[\u0000-\u001f@]|https?:\/\//iu.test(query)||query.replace(/[^\d\u0660-\u0669]/gu,'').length>=9||!['ar','en'].includes(body.language))return fail('invalid_address');
+ const hasPhone=[...query.matchAll(/[0-9\u0660-\u0669][0-9\u0660-\u0669 +()-]{7,}[0-9\u0660-\u0669]/gu)].some(match=>match[0].replace(/[^0-9\u0660-\u0669]/gu,'').length>=9);
+ if(!body||Object.keys(body).some(k=>!['query','language'].includes(k))||query.length<3||query.length>160||/[\u0000-\u001f@]|https?:\/\//iu.test(query)||hasPhone||!['ar','en'].includes(body.language))return fail('invalid_address');
  if(!(await limited(request,env,hashIp,'address',10,3600000)))return fail('rate_limited',429);
  const districtQuery=query.toLowerCase().replace(/[\s-]/gu,'').replace(/ة/g,'ه');
  if(['المعيزليه','حيالمعيزليه','المعيزله','حيالمعيزله','almuayzilah','almuayzilahriyadh'].includes(districtQuery))return reply({ok:true,results:[{label:body.language==='en'?'Al Muayzilah, Riyadh — approximate district point':'حي المعيزلية، الرياض — نقطة تقريبية للحي',lat:24.78512,lng:46.84497}],attribution:'© OpenStreetMap contributors · Photon'});

@@ -39,3 +39,5 @@ html[data-theme=dark] .leaflet-popup-content .rp-popup-correction{background:#1e
 html[data-theme=dark] .leaflet-container a.leaflet-popup-close-button{background:#1e293b;color:#f1f5f9}
 .leaflet-popup-content .rp-popup-body{max-height:min(34svh,360px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.leaflet-popup-content .rp-popup-actions{position:sticky;bottom:-14px;background:#fff;padding-bottom:14px;isolation:isolate}html[data-theme=dark] .leaflet-popup-content .rp-popup-actions{background:#172235}
 .leaflet-popup-content .rp-popup-body>div:first-child{padding-right:26px}
+
+@media(max-width:639px){.rp-site-header .rp-header-tools #rpShare{order:99;grid-column:1/-1;min-height:40px}}

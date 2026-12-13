@@ -1,3 +1,4 @@
+import {shareRequest} from './shares.js';
 import {visitRequest} from './visits.js';
 import {verifyGoogleToken} from './google.js';
 
@@ -32,6 +33,7 @@ async function profile(env,member) {
     env.DB.prepare('SELECT s.id,s.type,s.park_id AS parkId,s.status,s.submitted_at AS submittedAt,json_extract(s.payload,\'$.visitQuestion\') AS visitQuestion,COALESCE(r.points*r.active,0) AS points,CASE WHEN r.active=0 THEN 1 ELSE 0 END AS withdrawn FROM member_submissions a JOIN submissions s ON s.id=a.submission_id LEFT JOIN member_rewards r ON r.submission_id=s.id WHERE a.member_id=? ORDER BY s.submitted_at DESC LIMIT 30').bind(member.id),
   ]);
   const stats=totals.results[0],badges=[];
+  const share=await env.DB.prepare("SELECT COALESCE(SUM(points),0) AS points,COUNT(*) AS visits FROM member_share_visits WHERE member_id=?").bind(member.id).first();stats.points+=share.points;stats.sharePoints=share.points;stats.shareVisits=share.visits;
   if(stats.accepted>0)badges.push('first');if(stats.corrections>=5)badges.push('observer');if(stats.parks>=3)badges.push('mapper');if(stats.reviews>=5)badges.push('reviewer');
   const next=stats.points<50?50:stats.points<150?150:null,level=stats.points<50?'explorer':stats.points<150?'contributor':'expert';
   return {ok:true,member:{id:member.id,alias:member.alias,leaderboardVisible:member.leaderboard_visible===1},stats,badges,level,next,submissions:history.results};
@@ -46,9 +48,12 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
   if(path==='/api/member/leaderboard'&&request.method==='GET'){
     const period=url.searchParams.get('period')||'month';if(!['month','all'].includes(period))return fail('invalid_request');
     const through=day(),from=period==='month'?through.slice(0,7)+'-01':'0000-01-01';
-    const {results}=await env.DB.prepare(`WITH totals AS (
-      SELECT m.id,m.alias,SUM(r.points) AS points,COUNT(*) AS contributions FROM members m
-      JOIN member_rewards r ON r.member_id=m.id WHERE m.leaderboard_visible=1 AND r.active=1 AND r.day>=? AND r.day<=?
+    const {results}=await env.DB.prepare(`WITH events AS (
+      SELECT member_id,points,day,1 AS contribution FROM member_rewards WHERE active=1
+      UNION ALL SELECT member_id,points,day,0 FROM member_share_visits
+    ), totals AS (
+      SELECT m.id,m.alias,SUM(r.points) AS points,SUM(r.contribution) AS contributions FROM members m
+      JOIN events r ON r.member_id=m.id WHERE m.leaderboard_visible=1 AND r.day>=? AND r.day<=?
       GROUP BY m.id HAVING SUM(r.points)>0
     ), ranked AS (SELECT *,RANK() OVER(ORDER BY points DESC) AS rank,COUNT(*) OVER() AS participants FROM totals)
     SELECT alias,points,contributions,rank,participants FROM ranked ORDER BY rank,alias COLLATE NOCASE,id LIMIT 20`).bind(from,through).all();
@@ -65,6 +70,7 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
     catch(error){if(/UNIQUE constraint failed/i.test(String(error)))return fail('alias_taken',409);throw error;}
     return reply({ok:true});
   }
+  if(path.startsWith('/api/member/share-'))return shareRequest(request,env,member,{reply,fail,bodyOf,limited,hashIp});
   if(path.startsWith('/api/member/visit-'))return visitRequest(request,env,member,{reply,fail,bodyOf,limited,hashIp});
   const googleEnabled=env.GOOGLE_ENABLED==='true'&&/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(env.GOOGLE_CLIENT_ID||'');
   if(path==='/api/member/me'&&request.method==='GET'){
@@ -136,6 +142,6 @@ export function rewardStatements(env,rec,payload,target) {
   const actionKey=payload.visitQuestion?`visit:${payload.visitQuestion}:${rec.park_id}`:rec.type==='new_park'?`new:${Math.round(payload.park.lat*1000)}:${Math.round(payload.park.lng*1000)}`:`${rec.type}:${rec.park_id}`;
   return [env.DB.prepare(`INSERT OR IGNORE INTO member_rewards(submission_id,member_id,action_key,kind,target,points,day,active)
     SELECT ?,a.member_id,?,?,?,?,?,1 FROM member_submissions a WHERE a.submission_id=?
-    AND COALESCE((SELECT SUM(points) FROM member_rewards WHERE member_id=a.member_id AND day=?),0)+?<=60`).bind(rec.id,actionKey,rec.type,target,points,day(),rec.id,day(),points)];
+    AND COALESCE((SELECT SUM(points) FROM member_rewards WHERE member_id=a.member_id AND day=?),0)+COALESCE((SELECT SUM(points) FROM member_share_visits WHERE member_id=a.member_id AND day=?),0)+?<=60`).bind(rec.id,actionKey,rec.type,target,points,day(),rec.id,day(),day(),points)];
 }
 export const revokeRewards=(env,id)=>env.MEMBERS_ENABLED==='true'?[env.DB.prepare('UPDATE member_rewards SET active=0 WHERE submission_id=?').bind(id)]:[];

@@ -1,3 +1,4 @@
+import {tool} from './ux-helpers.mjs';
 import assert from 'node:assert/strict';
 import {makeInstance,call,adminHeaders} from './harness.mjs';
 import {cleanup} from '../worker/worker.js';
@@ -38,7 +39,7 @@ try {
   data=await (await owner.request.get(demo.url+'/api/admin/analytics?days=30')).json();
   assert.deepEqual(data.totals,{opens:1,directions:1});assert.equal(data.parks[0].parkId,firstId);
   await owner.locator('[data-tab=analytics]').click();await owner.getByRole('table',{name:'أكثر الحدائق فتحًا',exact:true}).waitFor();
-  await owner.locator('#languageToggle').click();await owner.getByRole('table',{name:'Most opened parks',exact:true}).waitFor();
+  await tool(owner,'languageToggle');await owner.getByRole('table',{name:'Most opened parks',exact:true}).waitFor();
   assert.equal(await owner.getByRole('table',{name:'Most opened parks',exact:true}).locator('tbody tr').count(),1);
   await page.evaluate(()=>Object.defineProperty(navigator,'globalPrivacyControl',{configurable:true,value:true}));
   await page.evaluate(()=>RPAnalytics.track('park_open','king-abdullah-malaz'));

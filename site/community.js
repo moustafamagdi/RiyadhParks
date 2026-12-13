@@ -52,6 +52,8 @@
     window.RPUI?.registerParks(state.parks);
     if (typeof renderAll === 'function') { populateDistrictSelect(); renderAll(); }
     window.rpOpenLinkedPark?.();
+    const linked=new URLSearchParams(location.search),intent=linked.get('action'),id=linked.get('park');
+    if(['review','correction'].includes(intent)&&state.parks.some(p=>p.id===id))openModal(intent,id);
   }
 
   /* ---------------- modal ---------------- */
@@ -61,7 +63,7 @@
     modal = el('div', 'hidden fixed inset-0 z-[1000] flex items-end sm:items-center justify-center p-0 sm:p-4');
     const backdrop = el('div', 'absolute inset-0 bg-slate-900/50');
     backdrop.addEventListener('click', closeModal);
-    const panel = el('div', 'relative bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92svh] overflow-y-auto');
+    const panel = el('div', 'rp-community-panel relative bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[92svh] overflow-y-auto');
 
     const head = el('div', 'sticky top-0 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between z-10');
     const title = el('h2', 'text-sm font-bold text-slate-900', 'شارك معلومة مع دليل حدائق الرياض');
@@ -96,9 +98,10 @@
   }
 
   function clearChallenge() { if (widget !== null) window.turnstile?.remove(widget); widget = null; challenge = ''; }
-  let lastFocus;
+  let lastFocus,activeTab;const tabDrafts=new Map();
   let disposeLocationPicker = () => {};
   function showTab(key) {
+    const previous=bodyEl.querySelector('form');if(previous&&activeTab){if(!previous.hidden)tabDrafts.set(activeTab,previous);else tabDrafts.delete(activeTab);}activeTab=key;
     disposeLocationPicker();
     clearChallenge();
     tabsBar.querySelectorAll('.rp-tab').forEach(b => {
@@ -107,7 +110,8 @@
         (on ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300');
     });
     bodyEl.textContent = '';
-    if (key === 'correction') bodyEl.appendChild(correctionForm());
+    if(tabDrafts.has(key))bodyEl.appendChild(tabDrafts.get(key));
+    else if (key === 'correction') bodyEl.appendChild(correctionForm());
     else if (key==='new_park') bodyEl.appendChild(newParkForm());
     else bodyEl.appendChild(reviewForm());
     bodyEl.querySelector('form')?._mountLocationPicker?.();
@@ -116,10 +120,10 @@
   }
 
   function openModal(tab, parkId) {
-    lastFocus = document.activeElement;
+    tabDrafts.clear();activeTab=null;lastFocus = document.activeElement;
     currentParkId = parkId || null;
     modal.classList.remove('hidden');
-    for (const child of document.body.children) if (child !== modal && ['HEADER','MAIN'].includes(child.tagName)) child.inert=true;
+    for (const child of document.body.children) if (child !== modal && !['SCRIPT','STYLE','DIALOG'].includes(child.tagName)) child.inert=true;
     document.body.style.overflow = 'hidden';
     showTab(tab || (parkId ? 'correction' : 'new_park'));
     document.getElementById('rpClose').focus();
@@ -128,7 +132,7 @@
     disposeLocationPicker();
     clearChallenge();
     modal.classList.add('hidden');
-    for (const child of document.body.children) if (child !== modal && ['HEADER','MAIN'].includes(child.tagName)) child.inert=false;
+    for (const child of document.body.children) if (child !== modal && !['SCRIPT','STYLE','DIALOG'].includes(child.tagName)) child.inert=false;
     lastFocus?.focus();
     document.body.style.overflow = '';
   }
@@ -150,6 +154,7 @@
   }
   function parkSelect() {
     const sel = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
+    sel.required=true;const placeholder=el('option','','اختر الحديقة أولًا');placeholder.value='';sel.append(placeholder);
     const names = state.parks.filter(p=>!p.id.startsWith("osm-")).sort((a, b) => (window.RPUI?.parkValue(a,'name')||a.name||'').localeCompare(window.RPUI?.parkValue(b,'name')||b.name||'',window.RPUI?.language||'ar'));
     for (const p of names) {
       const o = el('option', '', (p.name || '') + (p.district ? ' — ' + p.district : ''));
@@ -178,11 +183,12 @@
   function privacyNote() {
     const p=el('p','text-xs text-slate-600 leading-relaxed','');
     p.append(el('strong','block mb-1','اكتب عن الحديقة بس. ما تكتبش اسم شخص أو رقم تليفون أو إيميل أو عنوان خاص، سواء بياناتك أو بيانات حد تاني.'));
-    p.append('المشاركة اختيارية. تظهر البيانات التي يعتمدها المشرف فقط. تستخدم Cloudflare للتحقق من الإرسال، وقد تعالج بيانات الاتصال خارج السعودية. ');
+    const detail=el('details','rp-privacy-details'),summary=el('summary','','تفاصيل الخصوصية والنشر');detail.append(summary);const extra=el('span');detail.append(extra);p.append(detail);
+    extra.append('المشاركة اختيارية. تظهر البيانات التي يعتمدها المشرف فقط. تستخدم Cloudflare للتحقق من الإرسال، وقد تعالج بيانات الاتصال خارج السعودية. ');
     const link=window.RP_PRIVACY_URL;
-    p.append(el('span','',' إذا أضفت نصًا لتقييمك، قد يظهر بعد الموافقة؛ ترك النص فارغًا لا يمنع إرسال النجوم. '));
-    if (link) {const a=el('a','underline','إشعار الخصوصية');a.href=link;p.append(a);}
-    if(window.RP_MEMBERS_ENABLED===true){const hint=el('button','block underline mt-2',window.RPUI?.language==='en'?'Optional: sign in under My achievements before sending to earn points after approval.':'اختياري: سجّل دخولك من إنجازاتي قبل الإرسال لتجمع نقاطًا بعد الاعتماد.');hint.type='button';hint.setAttribute('data-original-content','');hint.addEventListener('click',()=>window.RPApp?.openAccount());p.append(hint);}
+    extra.append(el('span','',' إذا أضفت نصًا لتقييمك، قد يظهر بعد الموافقة؛ ترك النص فارغًا لا يمنع إرسال النجوم. '));
+    if (link) {const a=el('a','underline','إشعار الخصوصية');a.href=link;extra.append(a);}
+    if(window.RP_MEMBERS_ENABLED===true){const hint=el('button','block underline mt-2',window.RPUI?.language==='en'?'Optional: sign in under Account before sending to earn points after approval.':'اختياري: سجّل دخولك من حسابي قبل الإرسال لتجمع نقاطًا بعد الاعتماد.');hint.type='button';hint.setAttribute('data-original-content','');hint.addEventListener('click',()=>window.RPApp?.openAccount());p.append(hint);}
     return p;
   }
   async function mountChallenge() {
@@ -248,7 +254,10 @@
     const form = el('form', 'space-y-3');
     form.appendChild(el('p', 'text-xs text-slate-500 leading-relaxed', 'لاحظت معلومة غير صحيحة؟ اقترح التصحيح وسيراجعه المالك قبل نشره.'));
     const sel = parkSelect();
-    form.appendChild(field('الحديقة', sel));
+    const parkSearch=textIn('ابحث عن حديقة أو حي','search');parkSearch.setAttribute('aria-label','ابحث لاختيار الحديقة');
+    const normalize=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f]/g,'').replace(/[أإآ]/g,'ا').replace(/[ةه]/g,'ه').replace(/[ىي]/g,'ي');
+    parkSearch.addEventListener('input',()=>{const q=normalize(parkSearch.value);for(const option of sel.options)option.hidden=!!option.value&&!normalize(option.textContent).includes(q);sel.value='';});
+    if(!currentParkId)form.append(field('ابحث لاختيار الحديقة',parkSearch));form.appendChild(field('الحديقة', sel));
 
     const fieldSel = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
     const editable=[['isFree','الدخول مجاني؟'],['feeSar','رسوم الدخول بالريال'],['hours24','مفتوحة 24 ساعة؟'],['fenced','مسوّرة؟'],['surface','أرضية الألعاب']];
@@ -328,6 +337,7 @@
     form.appendChild(locationStatus);
     form._mountLocationPicker = () => {
       let picker = null, marker = null, active = true;
+      const resize=()=>picker?.invalidateSize();
       const frame = requestAnimationFrame(() => {
         if (!mapBox.isConnected || modal.classList.contains('hidden')) return;
         if (!window.L) {
@@ -352,6 +362,7 @@
           locationStatus.textContent = 'تم تحديد مكان الحديقة. يمكنك نقل الدبوس بالضغط على مكان آخر أو سحبه.';
           return true;
         };
+        if(location){select(location);picker.setView(location,16);}
         picker.on('click', e => select(e.latlng));
         pickCenter.onclick = () => select(picker.getCenter());
         locateHere.onclick = () => {
@@ -372,10 +383,10 @@
             locationStatus.textContent = error.code === 1 ? 'لم يتم السماح بالموقع. يمكنك السماح به من المتصفح أو اختيار المكان على الخريطة.' : 'تعذر تحديد موقعك حاليًا. حاول مرة أخرى أو اختر المكان على الخريطة.';
           }, {enableHighAccuracy:true,timeout:15000,maximumAge:0});
         };
-        picker.invalidateSize();
+        mapBox.addEventListener('rpresize',resize);picker.invalidateSize();
       });
       disposeLocationPicker = () => {
-        cancelAnimationFrame(frame);
+        cancelAnimationFrame(frame);mapBox.removeEventListener('rpresize',resize);
         active = false;
         picker?.remove();
         pickCenter.onclick = null;
@@ -390,8 +401,14 @@
     form.appendChild(privacyNote());
     form.appendChild(btn);
 
+    const panels=[el('section','rp-contribution-step'),el('section','rp-contribution-step'),el('section','rp-contribution-step')],locationStart=mapBox.previousElementSibling.previousElementSibling;
+    let section=0;for(const child of [...form.children]){if(child===locationStart)section=1;if(child===hp.wrap)section=2;panels[section].append(child);}
+    const progress=el('p','rp-step-status'),review=el('p','rp-new-park-review');panels[2].prepend(review);const nav=el('div','rp-social-actions'),back=el('button','', 'رجوع'),next=el('button','rp-app-primary','التالي');back.type=next.type='button';nav.append(back,next);let stage=0;
+    const gotoStep=n=>{stage=n;panels.forEach((p,i)=>p.hidden=i!==n);back.hidden=n===0;next.hidden=n===2;progress.textContent=(window.RPUI?.language==='en'?['1 of 3 · Park details','2 of 3 · Place the pin','3 of 3 · Review and send']:['١ من ٣ · بيانات الحديقة','٢ من ٣ · مكان الحديقة','٣ من ٣ · المراجعة والإرسال'])[n];review.textContent=[name.value,district.value,region.value].join(' · ');if(n===1)requestAnimationFrame(()=>mapBox.dispatchEvent(new Event('rpresize')));progress.scrollIntoView({block:'start'});};
+    next.onclick=()=>{if(stage===0&&(!name.reportValidity()||!district.reportValidity()))return;if(stage===1&&!location){locationStatus.textContent='اختر مكان الحديقة على الخريطة قبل الإرسال.';pickCenter.focus();return;}gotoStep(stage+1);};back.onclick=()=>gotoStep(stage-1);form.append(progress,...panels,nav);gotoStep(0);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      if(stage!==2){next.click();return;}
       if (!location) {
         locationStatus.textContent = 'اختر مكان الحديقة على الخريطة قبل الإرسال.';
         pickCenter.focus();
@@ -414,10 +431,13 @@
     const form = el('form', 'space-y-3');
     form.appendChild(el('p', 'text-xs text-slate-500 leading-relaxed', 'قيّم حديقة زرتها. يظهر تقييمك في قسم «تقييمات الزوار» بعد موافقة المالك، وتبقى التقييمات السابقة منفصلة. الزيارة يذكرها صاحب التقييم ولم نتحقق منها ميدانيًا.'));
     const sel = parkSelect();
-    form.appendChild(field('الحديقة', sel));
+    const parkSearch=textIn('ابحث عن حديقة أو حي','search');parkSearch.setAttribute('aria-label','ابحث لاختيار الحديقة');
+    const normalize=x=>String(x||'').toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f]/g,'').replace(/[أإآ]/g,'ا').replace(/[ةه]/g,'ه').replace(/[ىي]/g,'ي');
+    parkSearch.addEventListener('input',()=>{const q=normalize(parkSearch.value);for(const option of sel.options)option.hidden=!!option.value&&!normalize(option.textContent).includes(q);sel.value='';});
+    if(!currentParkId)form.append(field('ابحث لاختيار الحديقة',parkSearch));form.appendChild(field('الحديقة', sel));
 
     let rating = 0;
-    const starsRow = el('div', 'flex gap-1');
+    const starsRow = el('div', 'rp-rating-stars flex gap-1');
     const stars = [];
     for (let i = 1; i <= 5; i++) {
       const s = el('button', 'text-2xl leading-none text-slate-300 transition', '★');

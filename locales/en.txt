@@ -479,3 +479,19 @@ Diriyyah Park حديقة الدرعية|Diriyah Park
 
 البحث عن عنوان في الطلعات|Address search for outings
 عند الضغط على بحث العنوان قد نرسل النص الذي كتبته إلى خدمة Photon التابعة لـkomoot للبحث في بيانات OpenStreetMap داخل نطاق الرياض. لا يوجد بحث تلقائي أثناء الكتابة؛ وبعض الأحياء المعروفة تُعرض محليًا. لا نحتفظ بنص البحث أو نتائجه في قاعدة البيانات. لا تكتب اسم شخص أو بريدًا أو رقم هاتف، واستخدم شارعًا أو معلمًا عامًا بدل عنوان منزلك إن أمكن. اختيار نتيجة يضع دبوسًا للمعاينة، ولا تُحفظ نقطة الانطلاق إلا عند الضغط على حفظ. يمكنك تحريك الدبوس قبل الحفظ. بيانات الخرائط قد تكون ناقصة، وخيار الدبوس وتحديد الحي يظلان متاحين.|Pressing Search may send your text to komoot’s Photon service to search OpenStreetMap data within the Riyadh area. There is no search-as-you-type, and some known districts are resolved locally. Search text and results are not retained in our database. Do not enter personal names, email addresses or phone numbers; use a street or public landmark rather than your home where possible. Selecting a result previews a pin, and your starting point is saved only when you press Save. You can move the pin before saving. Map data can be incomplete; manual pins and district selection remain available.
+
+نقطة انطلاقي من حي...|Start from a district…
+حي البحث|Search district
+القائمة|List
+اختيارات سريعة|Quick filters
+مسجلة 24 ساعة؛ تحقق قبل الزيارة|Listed as 24 hours; confirm before visiting
+تقييم من البيانات الأساسية، وليس تقييمات زوار الدليل|Baseline rating, separate from guide visitor reviews
+
+اختر الحديقة أولًا|Choose a park first
+ابحث لاختيار الحديقة|Search to choose a park
+ابحث عن حديقة أو حي|Search for a park or district
+تفاصيل الخصوصية والنشر|Privacy and publishing details
+التالي|Next
+
+الاتجاهات|Directions
+رجوع|Back

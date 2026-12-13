@@ -123,7 +123,7 @@
       <div class="rp-location-controls">
       <div class="relative">
         <select id="presetLocationSelect" aria-label="اختر حي أو منطقة كنقطة انطلاق" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
-          <option value="">تحديد موقعي بالحي...</option>
+          <option value="">نقطة انطلاقي من حي...</option>
           <option value="24.6905,46.6850,حي العليا">حي العليا</option>
           <option value="24.6660,46.7360,حي الملز">حي الملز</option>
           <option value="24.7980,46.6180,حي الملقا">حي الملقا</option>
@@ -170,9 +170,9 @@
   <!-- Mobile View Switcher -->
   <div class="lg:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
     <div class="inline-flex rounded-xl bg-slate-100 p-1 w-full">
-      <button type="button" data-mobile-view="split" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600" aria-pressed="false">كلاهما</button>
+      <button type="button" data-mobile-view="split" hidden class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600" aria-pressed="false">كلاهما</button>
       <button type="button" data-mobile-view="map" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600" aria-pressed="false">الخريطة</button>
-      <button type="button" data-mobile-view="list" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm" aria-pressed="true">القائمة والفلترة</button>
+      <button type="button" data-mobile-view="list" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg bg-white text-emerald-700 shadow-sm" aria-pressed="true">القائمة</button>
     </div>
   </div>
 
@@ -183,7 +183,7 @@
     <aside id="sidebarPanel" class="w-full min-w-0 lg:w-[410px] xl:w-[450px] bg-white border-l border-slate-200 flex flex-col lg:h-[calc(100vh-68px)] order-2 lg:order-1">
 
       <!-- Search & Quick Filters -->
-      <div class="p-3.5 border-b border-slate-200 space-y-3 bg-slate-50/70">
+      <div id="rpSearchControls" class="p-3.5 border-b border-slate-200 space-y-3 bg-slate-50/70">
         <div class="flex gap-2">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -211,7 +211,7 @@
               </select>
             </div>
             <div>
-              <label for="districtSelect" class="block text-[11px] font-semibold text-slate-500 mb-1">الحي</label>
+              <label for="districtSelect" class="block text-[11px] font-semibold text-slate-500 mb-1">حي البحث</label>
               <select id="districtSelect" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 <option value="all">كل الأحياء</option>
               </select>
@@ -245,6 +245,7 @@
             <div id="featureChips" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
+        <div id="rpQuickFilters" class="rp-quick-filters" role="group" aria-label="اختيارات سريعة"></div>
       </div>
 
       <!-- Nearest Park Banner -->
@@ -681,7 +682,7 @@
         const isNearest = currentNearest && currentNearest.id === park.id;
         const isSelected = state.selectedParkId === park.id;
         const card = document.createElement('article');
-        card.className = `p-3 rounded-xl border transition cursor-pointer ${
+        card.className = `rp-park-card p-3 rounded-xl border transition cursor-pointer ${
           isSelected
             ? 'border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-500'
             : isNearest
@@ -689,7 +690,7 @@
               : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm'
         }`;
 
-        const featureBadges = park.features.map(k => {
+        const featureBadges = [...park.features].sort((a,b)=>Number(state.selectedFeatures.has(b))-Number(state.selectedFeatures.has(a))).slice(0,3).map(k => {
           const def = FEATURE_MAP[k];
           if (!def) return '';
           const highlight = state.selectedFeatures.has(k);
@@ -708,16 +709,16 @@
               <p class="text-xs text-slate-500 mt-0.5">${rpEscape(park.district)} • ${rpEscape(park.region)}</p>
             </div>
             <div class="text-left shrink-0">
-              ${park.rating ? `<div class="rp-park-rating text-xs font-bold text-amber-700">★ ${rpEscape(park.rating)}</div>` : ''}
+              ${park.rating ? `<div class="rp-park-rating text-xs font-bold text-amber-700" title="تقييم من البيانات الأساسية، وليس تقييمات زوار الدليل">★ ${rpEscape(park.rating)}</div>` : ''}
               ${park.distance !== null ? `<div class="text-[11px] font-bold text-blue-600 mt-0.5">${park.distance.toFixed(1)} كم</div>` : ''}
             </div>
           </div>
 
-          <p class="text-xs text-slate-600 mt-2 line-clamp-2 leading-relaxed">${rpEscape(park.description)}</p>
+
 
           <div class="flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px]">
             <span class="px-2 py-0.5 rounded-full font-semibold ${park.isFree ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${rpEscape(park.feeText)}</span>
-            <span class="text-slate-500">${park.hours24 ? 'مفتوحة 24 ساعة' : rpEscape(park.hoursText)}</span>
+            <span class="text-slate-500">${park.hours24 ? 'مسجلة 24 ساعة؛ تحقق قبل الزيارة' : rpEscape(park.hoursText)}</span>
           </div>
 
           <div class="flex flex-wrap gap-1 mt-2.5">${featureBadges}</div>
@@ -727,10 +728,10 @@
             ${window.RP_SEO_IDS?.has(park.id)?`<a aria-label="${rpEscape((window.RPUI?.language==='en'?'Park details: ':'تفاصيل الحديقة: ')+park.name)}" class="park-detail-link text-[11px] font-semibold text-emerald-700 py-1" href="${window.RPUI?.language==='en'?'/en':''}/parks/${encodeURIComponent(park.id)}/">${window.RPUI?.language==='en'?'Park details':'تفاصيل الحديقة'}</a>`:''}
             <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" aria-label="${rpEscape((window.RPUI?.language==='en'?'Directions to ':'الاتجاهات إلى ')+park.name)}" target="_blank" rel="noopener noreferrer" class="park-dir-link inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700">
               <i data-lucide="external-link" class="w-3 h-3"></i>
-              <span>خرائط جوجل</span>
+              <span>الاتجاهات</span>
             </a>
           </div>
-          ${!park.id.startsWith('osm-')?`<button type="button" class="rp-visit-link" data-original-content data-rp-visit="${rpEscape(park.id)}">${window.RPUI?.language==='en'?'Visited? Answer 3 quick questions':'زرت الحديقة؟ جاوب ٣ أسئلة'}</button>`:''}
+
         `;
 
         card.addEventListener('click', (e) => {
@@ -758,6 +759,8 @@
     }
 
     function renderStatusAndBanner() {
+      document.querySelectorAll('[data-entry]').forEach(b=>b.setAttribute('aria-pressed',String(state.entryFilter===b.dataset.entry)));document.getElementById('hours24Btn').setAttribute('aria-pressed',String(state.hoursFilter==='24h'));
+      document.querySelectorAll('[data-quick-feature]').forEach(b=>b.setAttribute('aria-pressed',String(state.selectedFeatures.has(b.dataset.quickFeature))));
       const total = state.parks.length;
       const count = currentFiltered.length;
       document.getElementById('headerCountBadge').textContent = `${count} من ${total} حديقة`;
@@ -1154,8 +1157,8 @@
       });
       mapPanel.classList.toggle('hidden', !visible);
       mapPanel.classList.toggle('map-only', !desktopLayout.matches && view === 'map');
-      sidebarPanel.classList.toggle('hidden', !desktopLayout.matches && view === 'map');
-      sidebarPanel.classList.toggle('flex', desktopLayout.matches || view !== 'map');
+      sidebarPanel.classList.remove('hidden');document.documentElement.dataset.rpMobileView=view;
+      sidebarPanel.classList.add('flex');
       boundsToggle.hidden = !visible;
       boundsToggle.dataset.visible = String(visible);
       if (visible) {
@@ -1183,8 +1186,24 @@
     map.once('dragstart zoomstart', startOsmExploration);
     map.getContainer().addEventListener('keydown', startOsmExploration, {once:true});
 
+    const quickFilters=document.getElementById('rpQuickFilters');
+    for(const key of ['kids','walking','restrooms']){const b=document.createElement('button');b.type='button';b.dataset.quickFeature=key;b.textContent=FEATURE_MAP[key].label;b.addEventListener('click',()=>{if(state.selectedFeatures.has(key))state.selectedFeatures.delete(key);else state.selectedFeatures.add(key);renderAll();});quickFilters.append(b);}
+    document.getElementById('rpSearchControls').append(quickFilters);
+    const syncQuick=()=>quickFilters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(state.selectedFeatures.has(b.dataset.quickFeature))));window.addEventListener('rpparksrendered',syncQuick);
+    let remembered;try{remembered=JSON.parse(sessionStorage.getItem('rp-explore-v1')||'null');}catch{}
+    if(remembered&&!new URLSearchParams(location.search).has('park')){
+      state.search=typeof remembered.search==='string'?remembered.search.slice(0,160):'';document.getElementById('searchInput').value=state.search;
+      if(['all',...document.getElementById('regionSelect').options].some(o=>(o.value||o)===remembered.region)){state.region=remembered.region;document.getElementById('regionSelect').value=state.region;}
+      state.selectedFeatures=new Set((remembered.features||[]).filter(k=>FEATURE_MAP[k]));
+      if(['list','map'].includes(remembered.view))state.mobileView=remembered.view;
+      if(['free','paid'].includes(remembered.entry))document.querySelector('[data-entry="'+remembered.entry+'"]').click();
+      if(remembered.hours==='24h')document.getElementById('hours24Btn').click();
+      if(['rating','nearest','area','name'].includes(remembered.sort)){state.sortBy=remembered.sort;document.getElementById('sortSelect').value=remembered.sort;}
+    }
+    window.addEventListener('pagehide',()=>{try{sessionStorage.setItem('rp-explore-v1',JSON.stringify({search:state.search,region:state.region,district:state.district,features:[...state.selectedFeatures],view:state.mobileView,entry:state.entryFilter,hours:state.hoursFilter,sort:state.sortBy}));}catch{}});
     // Initial render
     populateDistrictSelect();
+    if(remembered&&!new URLSearchParams(location.search).has('park')&&[...document.getElementById('districtSelect').options].some(o=>o.value===remembered.district)){state.district=remembered.district;document.getElementById('districtSelect').value=state.district;}
     setFiltersExpanded(desktopLayout.matches);
     setMobileView(state.mobileView);
   </script>

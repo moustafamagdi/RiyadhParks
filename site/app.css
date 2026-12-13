@@ -52,3 +52,48 @@ html[data-theme=dark] .leaflet-container a.leaflet-popup-close-button{background
 @media(max-width:639px){.rp-site-header .rp-header-tools #rpTrips,.rp-site-header .rp-header-tools #rpShare,.rp-site-header .rp-header-tools #rpNotifications{grid-column:span 2}.rp-site-header .rp-header-tools #rpNotifications{display:flex;gap:3px;align-items:center;justify-content:center}.rp-site-header .rp-header-tools #rpNotifications[hidden]{display:none}}
 
 .rp-address-search{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}.rp-address-search>a{font-size:12px}.rp-address-results{display:grid;gap:10px}.rp-address-result{padding:10px;border:1px solid var(--line);border-radius:10px}.rp-address-result p{font-size:13px;overflow-wrap:anywhere;margin-bottom:8px}.rp-address-result button{width:100%;min-height:44px}
+
+/* Mobile UX phase 1: compact header and persistent destinations. */
+.rp-app-tools[hidden]{display:none!important}.rp-header-tools:empty{display:none}
+.rp-header-dock{display:flex;gap:8px;align-items:center;margin-inline-start:auto}.rp-header-dock button{min-height:44px;padding:8px 12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#14532d;font:600 13px system-ui;cursor:pointer}
+.rp-primary-nav{display:flex;justify-content:center;gap:8px;padding:8px;border-top:1px solid #cbd5e1;background:#fff}.rp-primary-nav :is(a,button){display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:80px;border:0;border-radius:12px;background:transparent;color:#475569;font:600 13px system-ui;text-decoration:none;cursor:pointer}.rp-primary-nav [aria-current=page]{background:#ecfdf5;color:#065f46}.rp-nav-icon{font-size:23px;line-height:1}.rp-settings-content{display:grid;gap:12px}.rp-settings-content>*{margin:0!important}.rp-settings-content .rp-preferences{display:flex;gap:10px;flex-wrap:wrap}.rp-settings-content :is(button,a){min-height:44px}.rp-primary-nav :is(a,button):focus-visible,.rp-header-dock button:focus-visible{outline:3px solid #059669;outline-offset:2px}
+html[data-theme=dark] :is(.rp-primary-nav,.rp-header-dock button){background:#172235;color:#c7e7dd;border-color:#52617a}html[data-theme=dark] .rp-primary-nav [aria-current=page]{background:#153b35;color:#a7f3d0}
+@media(max-width:639px){
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
+ .rp-primary-nav{position:fixed;inset:auto 0 0;z-index:900;padding:5px 8px calc(5px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .rp-primary-nav :is(a,button){min-width:0;min-height:56px;flex-direction:column;gap:3px;font-size:12px}
+ .rp-site-header{position:relative;display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px}.rp-header-brand{width:auto;flex:1;justify-content:flex-start}.rp-header-brand h1{font-size:15px}.rp-header-brand>div:first-child{width:34px;height:34px}.rp-header-brand #headerCountBadge{display:none}
+ .rp-site-header .rp-header-tools{display:none}.rp-header-dock{order:0;gap:6px}.rp-header-dock #rpNotifications{font-size:0;width:42px;padding:4px;position:relative}.rp-header-dock #rpNotifications:before{content:'♧';font-size:23px}.rp-header-dock .rp-notification-count{position:absolute;top:-5px;inset-inline-end:-5px;margin:0}
+ .rp-site-header .rp-header-actions{order:2;grid-template-columns:1fr;gap:6px!important}.rp-location-controls select{font-size:12px}
+ .rp-site-header .rp-header-actions>#locateBtn{min-height:44px}.rp-location-controls{grid-column:auto}
+ .rp-app-dialog:not(.rp-settings){width:100%;max-width:100%;height:100dvh;max-height:100dvh;margin:0;border:0;border-radius:0}.rp-app-dialog-head{position:sticky;top:0;z-index:20;background:var(--panel);padding:12px 16px}.rp-app-close{min-width:44px!important;min-height:44px!important}.rp-app-notice,#toast{bottom:calc(82px + env(safe-area-inset-bottom))}
+}
+
+/* Exploration uses identical controls in list and map modes. */
+.rp-quick-filters{display:flex;gap:8px;flex-wrap:wrap}.rp-quick-filters button{min-height:44px;padding:8px 12px;border:1px solid #94a3b8;border-radius:24px;background:#fff;color:#334155;font:600 12px system-ui;cursor:pointer}.rp-quick-filters button[aria-pressed=true]{background:#047857;color:#fff;border-color:#047857}
+.rp-park-card :is(.park-map-btn,.park-detail-link,.park-dir-link){min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px;font-size:12px}.rp-park-card .park-dir-link{background:#047857;color:#fff!important;border-radius:10px;padding:8px 12px}.rp-park-card .rp-favorite-button{width:44px;height:44px}
+html[data-theme=dark] .rp-quick-filters button{background:#172235;color:#c7e7dd;border-color:#52617a}html[data-theme=dark] .rp-quick-filters button[aria-pressed=true]{background:#047857;color:#fff}
+@media(max-width:1023px){
+ #sidebarPanel{order:1}#mapPanel{order:2}html[data-rp-mobile-view=map] #sidebarPanel>:not(#rpSearchControls){display:none!important}html[data-rp-mobile-view=map] #sidebarPanel{border:0}
+ .mobile-view-btn[hidden]{display:none!important}#rpSearchControls input,#rpSearchControls select{min-height:44px}#rpSearchControls button{min-height:44px}
+}
+
+[hidden]{display:none!important}.rp-step-status,.rp-group-progress{padding:10px 12px;background:#ecfdf5;color:#065f46;border-radius:10px;font-weight:700}.rp-trip-location-step,.rp-trip-needs-step{display:grid;gap:12px}.rp-trip-location-step>*{margin:0}.rp-more-needs>.rp-social-needs{margin-top:12px}.rp-friends-settings{margin-top:20px}.rp-trip-needs-step .rp-social-needs{padding:0;border:0}.rp-app-dialog button,.rp-app-dialog summary{min-height:44px}.rp-app-dialog summary{padding-block:8px}html[data-theme=dark] :is(.rp-step-status,.rp-group-progress){background:#153b35;color:#a7f3d0}
+
+.rp-contribution-step{display:grid;gap:14px}.rp-contribution-step>*{margin:0}.rp-community-panel :is(input,select,button){min-height:44px}.rp-community-panel .rp-tab{min-height:44px}.rp-privacy-details summary{cursor:pointer;min-height:44px;padding-block:10px}.rp-community-panel .rp-social-actions>button{padding:10px;border:1px solid #94a3b8;border-radius:10px}.rp-community-panel .rp-social-actions>.rp-app-primary{background:#047857;color:#fff}.rp-community-panel .rp-step-status{margin-bottom:14px}
+@media(max-width:639px){.rp-community-panel{height:100dvh;max-height:100dvh!important;border-radius:0!important}.rp-community-panel [role=region]{max-height:38dvh}}
+
+.rp-primary-nav :is(a,button):before{content:attr(data-icon);font-size:23px;line-height:1}html[data-theme=dark] .rp-primary-nav :is(a,button){color:#c7d7e7}.rp-step-status{scroll-margin-top:90px}.rp-primary-nav [aria-current=page]{font-weight:800}
+
+.rp-quick-filters{min-height:44px}
+
+.rp-primary-nav :is(a,button):before{content:none}.rp-header-dock #rpNotifications:before{content:'';display:block;width:22px;height:22px;margin:auto;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4'/%3E%3C/svg%3E") center/contain no-repeat}.rp-primary-nav svg{flex:none}
+
+.rp-rating-stars button{width:44px;min-height:44px}
+
+.rp-header-dock #rpInstall.rp-update-available{background:#fbbf24;color:#422006;border:2px solid #d97706;font-weight:800}
+
+@media(max-width:639px){header.rp-simple-header:not(.rp-site-header){display:flex;flex-direction:row;align-items:center;gap:8px;padding:12px 16px}header.rp-simple-header .brand{font-size:16px}header.rp-simple-header .rp-header-dock{gap:6px}header.rp-simple-header .rp-header-dock #rpNotifications{font-size:0;width:44px;padding:4px}}
+
+.rp-app-dialog>.rp-primary-nav{margin:0}.rp-app-dialog>.rp-primary-nav button{border:0;background:transparent;line-height:1.3}html[data-theme=dark] .rp-app-dialog>.rp-primary-nav :is(a,button){color:#c7d7e7}.rp-app-dialog>.rp-primary-nav [aria-current=page]{background:#ecfdf5;color:#065f46}html[data-theme=dark] .rp-app-dialog>.rp-primary-nav [aria-current=page]{background:#153b35;color:#a7f3d0}
+@media(max-width:639px){.rp-app-dialog:not(.rp-settings)>.rp-app-content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}.rp-app-dialog>.rp-primary-nav a{text-decoration:none}.rp-app-dialog>.rp-primary-nav :is(a,button){font-size:12px;padding:5px;min-height:56px}}

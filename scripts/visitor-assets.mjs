@@ -3,6 +3,7 @@ import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {build,transform} from 'esbuild';
+import {canonicalDistrict} from './districts.mjs';
 
 // Keep the existing globals: community.js shares the map's lexical state.
 export async function optimizeVisitor({html,root,out}) {
@@ -10,7 +11,7 @@ export async function optimizeVisitor({html,root,out}) {
   // Keep the source archive, rating and review counts; omit unused bodies from the shipped bundle.
   let catalogMatches=0;
   html=html.replace(/^(\s*const INITIAL_PARKS\s*=\s*)(\[.*\]);\r?$/m,(_,declaration,raw)=>{
-    catalogMatches++;const parks=JSON.parse(raw).map(({liveReviews,...park})=>park);
+    catalogMatches++;const parks=JSON.parse(raw).map(({liveReviews,...park})=>canonicalDistrict(park));
     return declaration+JSON.stringify(parks).replaceAll('<','\\u003c')+';';
   });
   if(catalogMatches!==1)throw Error('Expected one embedded visitor catalogue.');

@@ -13,12 +13,12 @@ const base=JSON.parse(await readFile(resolve(root,'admin/parks-base.json'),'utf8
 assert.equal(mergeCatalog(base,{addedParks:[{id:'../../bad',name:'bad',lat:24,lng:46}]}).length,base.length);
 let server,browser;
 try {
-  const result=await buildSeo({root,out,api:'',overlay:fixture});
+  const result=await buildSeo({root,out,api:'https://approved.example.invalid',overlay:fixture});
   assert.equal(result.parks.length,base.length+1);
   const sitemap=await readFile(resolve(out,'sitemap.xml'),'utf8');
   const urls=[...sitemap.matchAll(/<loc>https:\/\/riyadhparks\.com([^<]*)<\/loc>/g)].map(m=>m[1]);
   assert.equal(urls.length,(base.length+1)*2+3);assert.equal(new Set(urls).size,urls.length);
-  for(const path of result.urls){const html=await readFile(resolve(out,path.slice(1),'index.html'),'utf8');assert.ok(html.includes(`rel="canonical" href="https://riyadhparks.com${path}"`));assert.ok(html.includes('hreflang="ar"'));assert.ok(html.includes('hreflang="en"'));assert.match(html,/<h1>.+?<\/h1>/);}
+  for(const path of result.urls){const html=await readFile(resolve(out,path.slice(1),'index.html'),'utf8');assert.ok(html.includes(`rel="canonical" href="https://riyadhparks.com${path}"`));assert.ok(html.includes('hreflang="ar"'));assert.ok(html.includes('hreflang="en"'));assert.match(html,/<h1(?: [^>]*)?>.+?<\/h1>/);}
   const ar=await readFile(resolve(out,'parks',id,'index.html'),'utf8');
   const en=await readFile(resolve(out,'en/parks',id,'index.html'),'utf8');
   assert.ok(ar.includes('أرضية ألعاب ترتان'));assert.ok(en.includes('Rubber playground'));
@@ -30,7 +30,7 @@ try {
   browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
   const staticPage=await browser.newPage({javaScriptEnabled:false});await staticPage.goto(origin+'/parks/'+id+'/');assert.ok((await staticPage.locator('h1').innerText()).includes('الفيروز'));await staticPage.getByRole('link',{name:'English',exact:true}).click();assert.equal(await staticPage.locator('html').getAttribute('lang'),'en');assert.equal(await staticPage.locator('h1').innerText(),'Al Fairouz Park');
   await staticPage.goto(origin+'/parks/approved-new/');assert.equal(await staticPage.locator('h1').innerText(),malicious);
-  const page=await browser.newPage({viewport:{width:390,height:844}});await page.goto(origin+'/en/parks/'+id+'/');await page.locator('#seoTheme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+  const page=await browser.newPage({viewport:{width:390,height:844}});await page.route('https://approved.example.invalid/api/public/overlay',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,overrides:{[id]:{lat:24.65,lng:46.65,features:['restrooms'],surface:'rubber'}}})}));await page.goto(origin+'/en/parks/'+id+'/');await page.getByText('Latest approved information loaded.',{exact:true}).waitFor();assert.equal(await page.locator('h1').innerText(),'Al Fairouz Park');assert.deepEqual(await page.locator('#rpDetailFeatures li').allTextContents(),['Restrooms','Rubber playground']);assert.match(await page.locator('.actions .primary').getAttribute('href'),/24.65,46.65/);await page.locator('#seoTheme').click();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await page.reload();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   for(const width of [320,390,768])for(const prefix of ['/parks/','/en/parks/']) {
     await page.setViewportSize({width,height:844});await page.goto(origin+prefix+id+'/');
     const dimensions=await page.evaluate(()=>({page:document.documentElement.scrollWidth,viewport:innerWidth}));

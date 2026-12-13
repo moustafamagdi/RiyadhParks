@@ -25,7 +25,7 @@ try{
  let f=await show('تصحيح معلومة');await f.getByRole('combobox',{name:'الحديقة',exact:true}).selectOption(id);await f.getByRole('combobox',{name:'المعلومة المطلوب تصحيحها'}).selectOption('feeSar');await f.getByRole('spinbutton',{name:/القيمة الصحيحة/}).fill('12');
  const correction=await send(f,'إرسال التصحيح للمراجعة');await close(f);assert.equal((await ov()).overrides[id],undefined);await decision(correction,'موافقة ونشر');assert.equal((await ov()).overrides[id].feeText,'12 ريال');
  f=await show('إضافة حديقة');const park='حديقة الواحة التجريبية';await f.getByRole('textbox',{name:'اسم الحديقة'}).fill(park);await f.getByRole('textbox',{name:'الحي',exact:true}).fill('النرجس');await f.getByRole('combobox',{name:'المنطقة'}).selectOption('شمال الرياض');assert.equal(await f.getByRole('spinbutton').count(),0);
- await f.getByRole('button',{name:'إرسال الحديقة للمراجعة',exact:true}).click();await f.getByText('اختر مكان الحديقة على الخريطة قبل الإرسال.',{exact:true}).waitFor();
+ await f.getByRole('button',{name:'التالي',exact:true}).click();await f.getByRole('button',{name:'التالي',exact:true}).click();await f.getByText('اختر مكان الحديقة على الخريطة قبل الإرسال.',{exact:true}).waitFor();
  await visitor.context().grantPermissions(['geolocation']);await visitor.context().setGeolocation({latitude:30,longitude:31,accuracy:20});
  await f.getByRole('button',{name:'استخدم موقعي الحالي'}).click();await f.getByText('اختر مكان الحديقة داخل نطاق الرياض.',{exact:true}).waitFor();
  await visitor.context().setGeolocation({latitude:24.82,longitude:46.69,accuracy:25});await f.getByRole('button',{name:'استخدم موقعي الحالي'}).click();await f.getByText(/تم وضع الدبوس عند موقعك/).waitFor();
@@ -36,6 +36,7 @@ try{
  const pin=picker.locator('.leaflet-marker-icon');const beforeDrag=await pin.boundingBox();
  await visitor.mouse.move(beforeDrag.x+beforeDrag.width/2,beforeDrag.y+beforeDrag.height/2);await visitor.mouse.down();await visitor.mouse.move(beforeDrag.x+beforeDrag.width/2+35,beforeDrag.y+beforeDrag.height/2+20,{steps:8});await visitor.mouse.up();
  const afterDrag=await pin.boundingBox();assert.ok(afterDrag.x-beforeDrag.x>25,'The selected pin should move when dragged');
+ await f.getByRole('button',{name:'التالي',exact:true}).click();
  const proposalRequest=visitor.waitForRequest(r=>r.url().endsWith('/api/submissions')&&r.method()==='POST');
  const added=await send(f,'إرسال الحديقة للمراجعة');const chosen=(await proposalRequest).postDataJSON().park;assert.ok(chosen.lat>24.6&&chosen.lat<24.9&&chosen.lng>46.5&&chosen.lng<46.9);assert.notEqual(chosen.lat,24.695);await close(f);assert.equal((await ov()).addedParks.length,0);const addedId=(await decision(added,'موافقة ونشر',true)).target;assert.equal((await ov()).addedParks.find(x=>x.id===addedId).name,park);assert.notEqual((await ov()).addedParks.find(x=>x.id===addedId).lng,chosen.lng,'Owner-adjusted proposal location should be published');
  f=await show('تقييم حديقة');await f.getByRole('combobox',{name:'الحديقة',exact:true}).selectOption(id);await f.getByRole('button',{name:'4 من 5'}).click();const text='مراجعة تجريبية محلية عن الحديقة';await f.locator('textarea').fill(text);await shot(visitor,'visitor');const review=await send(f,'إرسال التقييم للمراجعة');await close(f);assert.deepEqual((await reviews()).reviews,[]);

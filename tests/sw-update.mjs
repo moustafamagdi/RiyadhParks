@@ -16,9 +16,10 @@ try{
  const page=await browser.newPage(),origin='http://localhost:'+server.address().port;await page.goto(origin);
  await page.waitForFunction(async()=>{const r=await navigator.serviceWorker.getRegistration();return !!navigator.serviceWorker.controller&&r?.active?.state==='activated'&&!r.installing&&!r.waiting;});assert.equal(await page.evaluate(()=>window.appVersion),1);
  version=2;await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
- await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting);
+ // Retain the exact waiting worker we observed; do not race another registration snapshot.
+ const waiting=await page.waitForFunction(async()=>(await navigator.serviceWorker.getRegistration()).waiting);
  assert.equal(await page.evaluate(()=>window.appVersion),1,'New workers must wait for user activation');
- await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await new Promise(resolve=>{navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});r.waiting.postMessage({type:'SKIP_WAITING'});});});
+ await waiting.evaluate(async worker=>{await new Promise(resolve=>{navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});worker.postMessage({type:'SKIP_WAITING'});});});await waiting.dispose();
  await page.reload();assert.equal(await page.evaluate(()=>window.appVersion),2,'Updated app must replace long-lived HTTP-cached code');
  console.log('Service worker update: replaced long-lived HTTP-cached app code after explicit activation without request interception.');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -28,14 +28,15 @@ try{
  assert.equal(await page.locator('#rpInstall').isVisible(),false);
  await page.locator('#rpInstall').evaluate(b=>b.click());assert.equal(await page.locator('.rp-app-dialog:not(.rp-settings)[open]').count(),0,'No manual-install instruction dialog');
  const offer=()=>page.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.rpFixture=true;e.prompt=async()=>{window.installPromptCalls=(window.installPromptCalls||0)+1;};e.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(e);return e.defaultPrevented;});
- for(const width of [360,390]){
+ for(const width of [360,390,320]){
    if(width===390){await tool(page,'languageToggle');await tool(page,'themeToggle');}
    await page.setViewportSize({width,height:844});assert.equal(await offer(),true);await page.locator('.rp-header-actions > #rpInstall').waitFor();
+   await page.waitForFunction(()=>{const a=document.getElementById('locateBtn').getBoundingClientRect(),b=document.getElementById('rpInstall').getBoundingClientRect();return Math.abs(a.top-b.top)<2&&a.height>=44&&b.height>=44;});
    const boxes=await page.locator('#locateBtn,#rpInstall').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));assert.ok(Math.abs(boxes[0].top-boxes[1].top)<2,'Install and Nearby share a compact row');assert.ok(boxes.every(b=>b.height>=44));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await page.locator('.rp-settings #rpInstall').count(),0);
    await page.screenshot({path:new URL('artifacts/install-home-'+width+'.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
    await page.locator('#rpInstall').click();assert.equal(await page.locator('#rpInstall').isVisible(),false);assert.equal(await page.locator('.rp-app-dialog:not(.rp-settings)[open]').count(),0);
  }
- assert.equal(await page.evaluate(()=>window.installPromptCalls),2);await tool(page,'languageToggle');await tool(page,'themeToggle');await page.setViewportSize({width:1280,height:720});
+ assert.equal(await page.evaluate(()=>window.installPromptCalls),3);await tool(page,'languageToggle');await tool(page,'themeToggle');await page.setViewportSize({width:1280,height:720});
  assert.notEqual(await page.locator('#rpInstall').innerText(),'تحديث متاح');await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));assert.equal(await page.locator('#rpInstall').isVisible(),false);await offer();assert.equal(await page.locator('#rpInstall').isVisible(),false);
  const swPath=new URL('../dist/sw.js',import.meta.url),originalSW=await readFile(swPath,'utf8'),appPath=new URL('../dist/app.js',import.meta.url),originalApp=await readFile(appPath,'utf8');
  await page.evaluate(()=>window.testDraftMarker='preserved');

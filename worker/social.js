@@ -1,3 +1,4 @@
+import {addressSearch} from './geocode.js';
 import {notification,friendRequestStatements,notificationsRequest} from './notifications.js';
 import base from './visit-base.js';
 const DAY=86400000,TTL=30*DAY;
@@ -31,6 +32,7 @@ async function handle(request,env,member,{reply,fail,bodyOf,limited,hashIp}){
  if(!['GET','POST','DELETE'].includes(request.method))return fail('not_found',404);
  if(request.method!=='GET'&&!(await limited(request,env,hashIp,'social',100,3600000)))return fail('rate_limited',429);
  if(path==='/api/member/social/updates'||path.startsWith('/api/member/social/notifications'))return await notificationsRequest(request,env,member,{reply,fail,bodyOf},now)||fail('not_found',404);
+ if(path==='/api/member/social/address-search')return addressSearch(request,env,member,{reply,fail,bodyOf,limited,hashIp});
  const json=request.method==='POST'?await bodyOf(request):null;
  if(request.method==='POST'&&!json)return fail('invalid_request');
  const friendList=()=>env.DB.prepare('SELECT m.id,m.alias FROM social_friends f JOIN members m ON m.id=CASE WHEN f.a=? THEN f.b ELSE f.a END WHERE f.a=? OR f.b=? ORDER BY m.alias LIMIT 100').bind(id,id,id).all();

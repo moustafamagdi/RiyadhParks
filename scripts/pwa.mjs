@@ -12,7 +12,7 @@ export async function preparePwa({root,out,key,members}) {
   await writeFile(resolve(out,'manifest.webmanifest'),JSON.stringify(manifest));
   const config=`<script>window.RP_MEMBERS_ENABLED=${members};window.RP_SITE_KEY=${JSON.stringify(key)};</script>`;
   const head='<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/park-180.png"><meta name="theme-color" content="#087449"><link rel="stylesheet" href="/app.css">'+config+'<script src="/app.js" defer></script><script src="/social.js" defer></script>';
-  const toolbar='<nav class="rp-app-tools" aria-label="Favorites, achievements, leaderboard and installation" data-original-content><button id="rpFavorites" type="button">المفضلة</button><button id="rpAccount" type="button">إنجازاتي</button><button id="rpLeaderboard" type="button">المتصدرون</button><button id="rpTrips" type="button">طلعة مع الأصدقاء</button><button id="rpShare" type="button">مشاركة</button><button id="rpInstall" type="button">تثبيت التطبيق</button></nav>';
+  const toolbar='<nav class="rp-app-tools" aria-label="Favorites, achievements, leaderboard and installation" data-original-content><button id="rpFavorites" type="button">المفضلة</button><button id="rpAccount" type="button">إنجازاتي</button><button id="rpLeaderboard" type="button">المتصدرون</button><button id="rpNotifications" type="button">الإشعارات</button><button id="rpTrips" type="button">طلعة مع الأصدقاء</button><button id="rpShare" type="button">مشاركة</button><button id="rpInstall" type="button">تثبيت التطبيق</button></nav>';
   return {head,toolbar};
 }
 

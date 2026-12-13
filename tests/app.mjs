@@ -10,6 +10,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME||'C:/Prog
 try{
  const context=await browser.newContext(),page=await context.newPage();page.setDefaultTimeout(20000);
  await page.route(/arcgisonline\.com|overpass|openstreetmap\.org|local\.example\.invalid/,r=>r.abort());
+ await page.addInitScript(()=>window.addEventListener('beforeinstallprompt',e=>{if(!e.rpFixture){e.preventDefault();e.stopImmediatePropagation();}},true));
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin);await page.locator('#parksList article').first().waitFor();
  await page.locator('[data-rp-favorite]').first().click();assert.equal(await page.locator('[data-rp-favorite]').first().getAttribute('aria-pressed'),'true');
@@ -23,7 +24,19 @@ try{
   throw new Error('Service worker did not control the page: '+JSON.stringify(diagnostic),{cause:error});
  }
 
- assert.notEqual(await page.locator('#rpInstall').innerText(),'تحديث متاح');await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));assert.equal(await page.locator('#rpInstall').isVisible(),false);
+ // The home-page button only appears for an actionable native install offer.
+ assert.equal(await page.locator('#rpInstall').isVisible(),false);
+ await page.locator('#rpInstall').evaluate(b=>b.click());assert.equal(await page.locator('.rp-app-dialog:not(.rp-settings)[open]').count(),0,'No manual-install instruction dialog');
+ const offer=()=>page.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.rpFixture=true;e.prompt=async()=>{window.installPromptCalls=(window.installPromptCalls||0)+1;};e.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(e);return e.defaultPrevented;});
+ for(const width of [360,390]){
+   if(width===390){await tool(page,'languageToggle');await tool(page,'themeToggle');}
+   await page.setViewportSize({width,height:844});assert.equal(await offer(),true);await page.locator('.rp-header-actions > #rpInstall').waitFor();
+   const boxes=await page.locator('#locateBtn,#rpInstall').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));assert.ok(Math.abs(boxes[0].top-boxes[1].top)<2,'Install and Nearby share a compact row');assert.ok(boxes.every(b=>b.height>=44));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await page.locator('.rp-settings #rpInstall').count(),0);
+   await page.screenshot({path:new URL('artifacts/install-home-'+width+'.png',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')});
+   await page.locator('#rpInstall').click();assert.equal(await page.locator('#rpInstall').isVisible(),false);assert.equal(await page.locator('.rp-app-dialog:not(.rp-settings)[open]').count(),0);
+ }
+ assert.equal(await page.evaluate(()=>window.installPromptCalls),2);await tool(page,'languageToggle');await tool(page,'themeToggle');await page.setViewportSize({width:1280,height:720});
+ assert.notEqual(await page.locator('#rpInstall').innerText(),'تحديث متاح');await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));assert.equal(await page.locator('#rpInstall').isVisible(),false);await offer();assert.equal(await page.locator('#rpInstall').isVisible(),false);
  const swPath=new URL('../dist/sw.js',import.meta.url),originalSW=await readFile(swPath,'utf8'),appPath=new URL('../dist/app.js',import.meta.url),originalApp=await readFile(appPath,'utf8');
  await page.evaluate(()=>window.testDraftMarker='preserved');
  try{

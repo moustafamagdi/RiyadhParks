@@ -13,7 +13,7 @@
   const preferences=document.querySelector('.rp-preferences');if(preferences)content.append(preferences);
   const seoTheme=document.getElementById('seoTheme');if(seoTheme)content.append(seoTheme);
   const languageLink=header.querySelector('a[hreflang]');if(languageLink)content.append(languageLink);
-  for(const id of ['rpShare','rpInstall']){const b=document.getElementById(id);if(b)content.append(b);}
+  for(const id of ['rpShare']){const b=document.getElementById(id);if(b)content.append(b);}
   const contribute=document.getElementById('communityBtn');if(contribute)content.prepend(contribute);
   if(!header.classList.contains('rp-site-header')){const links=header.querySelector('nav:not(.rp-app-tools)');if(links)content.append(links);header.classList.add('rp-simple-header');}
   const leaderboard=document.getElementById('rpLeaderboard');if(leaderboard)content.append(leaderboard);
@@ -30,5 +30,13 @@
   const active=view=>{for(const b of nav.children){const yes=b.id===(view==='favorites'?'rpFavorites':view==='social'?'rpTrips':view==='account'||view==='leaderboard'?'rpAccount':'rpExplore');if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}};
   labels();active('explore');window.addEventListener('rplanguagechange',labels);window.addEventListener('rpnavlabels',labels);window.addEventListener('rpappview',e=>active(e.detail));
   document.addEventListener('close',e=>{if(e.target.classList?.contains('rp-app-dialog')&&e.target!==settings&&!e.target.open){document.body.append(nav);active('explore');}},true);
-  const install=document.getElementById('rpInstall');if(install){const update=()=>{const ready=install.classList.contains('rp-update-available');if(ready&&install.parentElement!==dock)dock.append(install);else if(!ready&&install.parentElement!==content)content.append(install);};new MutationObserver(update).observe(install,{attributes:true,attributeFilter:['class']});update();}
+  const install=document.getElementById('rpInstall');if(install){
+    const mainActions=document.querySelector('.rp-site-header .rp-header-actions');
+    const update=()=>{const ready=install.classList.contains('rp-update-available');
+      if(ready){if(install.parentElement!==dock)dock.append(install);}
+      else if(mainActions){if(install.parentElement!==mainActions)mainActions.insertBefore(install,mainActions.querySelector('.rp-location-controls'));}
+      else if(install.parentElement!==tools)tools.append(install);
+    };
+    new MutationObserver(update).observe(install,{attributes:true,attributeFilter:['class']});update();
+  }
 })();

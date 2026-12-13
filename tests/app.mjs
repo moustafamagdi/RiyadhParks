@@ -12,6 +12,9 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin);await page.locator('#parksList article').first().waitFor();
  await page.locator('[data-rp-favorite]').first().click();assert.equal(await page.locator('[data-rp-favorite]').first().getAttribute('aria-pressed'),'true');
+ // Finish the first installation before navigating: a navigation during clients.claim()
+ // is not guaranteed to be controlled by that initial activation in every Chromium build.
+ await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;const active=r.active;if(active.state!=='activated')await new Promise(resolve=>active.addEventListener('statechange',()=>{if(active.state==='activated')resolve();}));});
  await page.reload();await page.locator('[data-rp-favorite][aria-pressed=true]').first().waitFor();
  try{await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{timeout:20000});}
  catch(error){

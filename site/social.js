@@ -130,6 +130,7 @@
   if(window.RP_MEMBERS_ENABLED!==true||document.visibilityState==='hidden'||!navigator.onLine||knownMember===false){schedulePoll(60000);return;}
   polling=true;let delay=12000;const selected=active?current:null;
   try{
+   if(knownMember===null){const me=await api('/me',null,'GET');knownMember=!!me.member;if(!knownMember){unread=0;notificationLabel();return;}}
    const data=await request('/updates'+(selected?'?tripId='+encodeURIComponent(selected):''));knownMember=true;unread=data.unread;notificationLabel();
    const noticeStamp=data.latest+':'+data.unread+':'+data.total;
    if(inboxActive&&noticeStamp!==notificationVersion){const list=document.querySelector('.rp-notifications-list');if(list)await paintNotifications(list);}notificationVersion=noticeStamp;
@@ -144,8 +145,8 @@
  }
  document.getElementById('rpNotifications')?.addEventListener('click',showNotifications);
  window.addEventListener('rpauthchange',()=>{knownMember=null;schedulePoll(0);});
- window.addEventListener('online',()=>{knownMember=null;schedulePoll(0);});
- document.addEventListener('visibilitychange',()=>{clearTimeout(pollTimer);if(document.visibilityState==='visible'){knownMember=null;schedulePoll(0);}});
+ window.addEventListener('online',()=>{if(knownMember!==true)knownMember=null;schedulePoll(0);});
+ document.addEventListener('visibilitychange',()=>{clearTimeout(pollTimer);if(document.visibilityState==='visible'){if(knownMember!==true)knownMember=null;schedulePoll(0);}});
  notificationLabel();schedulePoll(0);
  document.addEventListener('close',e=>{if(e.target.classList?.contains('rp-app-dialog')&&!e.target.open){active=false;inboxActive=false;wants=false;cleanup();}},true);
  document.getElementById('rpTrips')?.addEventListener('click',open);

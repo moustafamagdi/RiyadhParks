@@ -4,8 +4,8 @@
   const make=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;return e;};
   const tools=document.querySelector('.rp-app-tools');if(!tools)return;
   const header=document.querySelector('header')||document.body;
-  const dock=make('div','rp-header-dock');header.append(dock);
-  const more=make('button','rp-more');more.type='button';dock.append(more);
+  const dock=header.querySelector('.rp-header-dock')||make('div','rp-header-dock');header.append(dock);
+  const more=dock.querySelector('.rp-more')||make('button','rp-more');more.type='button';dock.append(more);
   const notifications=document.getElementById('rpNotifications');if(notifications)dock.prepend(notifications);
   const settings=make('dialog','rp-app-dialog rp-settings');settings.setAttribute('data-original-content','');
   const head=make('div','rp-app-dialog-head'),title=make('h2',''),close=make('button','rp-app-close');title.id='rpSettingsTitle';settings.setAttribute('aria-labelledby',title.id);close.type='button';close.textContent='×';head.append(title,close);
@@ -19,7 +19,7 @@
   const leaderboard=document.getElementById('rpLeaderboard');if(leaderboard)content.append(leaderboard);
   more.onclick=()=>settings.showModal();close.onclick=()=>settings.close();settings.addEventListener('close',()=>more.focus());
   content.addEventListener('click',e=>{if(e.target.closest('#communityBtn,#rpShare,#rpLeaderboard'))settings.close();},true);
-  const nav=make('nav','rp-primary-nav');nav.setAttribute('data-original-content','');
+  const nav=document.querySelector('.rp-primary-nav')||make('nav','rp-primary-nav');nav.setAttribute('data-original-content','');
   const explore=make('a','');explore.href=en()?'/?lang=en':'/';explore.id='rpExplore';nav.append(explore);
   const icons={rpExplore:'M21 21l-5-5M19 10a9 9 0 1 1-18 0 9 9 0 0 1 18 0',rpFavorites:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8',rpTrips:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',rpAccount:'M20 21v-2a7 7 0 0 0-14 0v2M17 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0'};
   for(const id of ['rpFavorites','rpTrips','rpAccount']){const b=document.getElementById(id);if(b)nav.append(b);}

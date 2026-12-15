@@ -54,7 +54,12 @@ html[data-theme=dark] .leaflet-container a.leaflet-popup-close-button{background
 .rp-address-search{display:grid;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}.rp-address-search>a{font-size:12px}.rp-address-results{display:grid;gap:10px}.rp-address-result{padding:10px;border:1px solid var(--line);border-radius:10px}.rp-address-result p{font-size:13px;overflow-wrap:anywhere;margin-bottom:8px}.rp-address-result button{width:100%;min-height:44px}
 
 /* Mobile UX phase 1: compact header and persistent destinations. */
-.rp-app-tools[hidden]{display:none!important}.rp-header-tools:empty{display:none}
+.rp-app-tools[hidden]{display:none!important}.rp-header-tools{display:none!important}
+/* These controls are moved into More before becoming interactive. Keep their
+   temporary header markup out of the first paint as well. */
+.rp-header-actions>#communityBtn{display:none}
+@media(min-width:640px){.rp-site-header{min-height:68px}.rp-primary-nav{min-height:61px;flex-shrink:0}}
+.rp-header-dock #rpNotifications{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .rp-header-dock{display:flex;gap:8px;align-items:center;margin-inline-start:auto}.rp-header-dock button{min-height:44px;padding:8px 12px;border:1px solid #94a3b8;border-radius:12px;background:#fff;color:#14532d;font:600 13px system-ui;cursor:pointer}
 .rp-primary-nav{display:flex;justify-content:center;gap:8px;padding:8px;border-top:1px solid #cbd5e1;background:#fff}.rp-primary-nav :is(a,button){display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:80px;border:0;border-radius:12px;background:transparent;color:#475569;font:600 13px system-ui;text-decoration:none;cursor:pointer}.rp-primary-nav [aria-current=page]{background:#ecfdf5;color:#065f46}.rp-nav-icon{font-size:23px;line-height:1}.rp-settings-content{display:grid;gap:12px}.rp-settings-content>*{margin:0!important}.rp-settings-content .rp-preferences{display:flex;gap:10px;flex-wrap:wrap}.rp-settings-content :is(button,a){min-height:44px}.rp-primary-nav :is(a,button):focus-visible,.rp-header-dock button:focus-visible{outline:3px solid #059669;outline-offset:2px}
 html[data-theme=dark] :is(.rp-primary-nav,.rp-header-dock button){background:#172235;color:#c7e7dd;border-color:#52617a}html[data-theme=dark] .rp-primary-nav [aria-current=page]{background:#153b35;color:#a7f3d0}

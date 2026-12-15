@@ -31,6 +31,16 @@ export async function revisionPublicAssets(out){
 }
 
 export async function finishPwa({root,out}) {
+  // Reserve the final navigation geometry in HTML, before deferred app startup.
+  for(const file of (await readdir(out,{recursive:true})).filter(f=>f.endsWith('.html'))){
+    const path=resolve(out,file);let html=await readFile(path,'utf8');
+    if(!html.includes('class="rp-app-tools"')||!html.includes('</header>'))continue;
+    let notifications='';
+    html=html.replace(/<button id="rpNotifications"[^>]*>[\s\S]*?<\/button>/,tag=>{notifications=tag;return '';});
+    html=html.replace('</header>',`<div class="rp-header-dock">${notifications}<button type="button" class="rp-more">${html.includes('<html lang="en"')?'More':'المزيد'}</button></div></header>`);
+    html=html.replace('</body>','<nav class="rp-primary-nav" data-original-content></nav></body>');
+    await writeFile(path,html);
+  }
   const revisioned=await revisionPublicAssets(out);
   const files=await readdir(resolve(out,'assets'));
   const precache=['/','/offline.html',...PUBLIC_ASSETS,...revisioned,'/vendor/leaflet/leaflet.js','/vendor/leaflet/leaflet.css',...files.map(f=>'/assets/'+f)];

@@ -14,7 +14,7 @@ const demo=await startProject(0,{members:true,built:true});
 const browser=await chromium.launch({executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
 try{
  for(const [name,lang,theme]of [['ar-home','ar','light'],['ar-dark','ar','dark'],['en-home','en','light']]){
-  const context=await browser.newContext({viewport:{width:432,height:936},deviceScaleFactor:2.5,isMobile:true,hasTouch:true});
+  const context=await browser.newContext({viewport:{width:432,height:768},deviceScaleFactor:2.5,isMobile:true,hasTouch:true});
   await context.addInitScript(({theme})=>localStorage.setItem('rp-theme',theme),{theme});
   const p=await context.newPage();await p.goto(demo.url+'/?lang='+lang);await p.locator('#parksList article').first().waitFor();await p.locator('.rp-primary-nav #rpAccount').waitFor();
   await p.screenshot({path:fileURLToPath(new URL(name+'.png',out))});
@@ -22,5 +22,5 @@ try{
   await context.close();
  }
 }finally{await browser.close();await demo.close();}
-await writeFile(new URL('README.txt',out),'Store assets: 512x512 opaque icon; 1024x500 feature graphic; actual local release UI screenshots at 1080x2340. Screenshots use public park data and contain no private accounts or synthetic reviews. Confirm screenshots against the Play-installed app before production.\n');
+await writeFile(new URL('README.txt',out),'Store assets: 512x512 opaque icon; 1024x500 feature graphic; actual local release UI screenshots at 1080x1920. Screenshots use public park data and contain no private accounts or synthetic reviews. Confirm screenshots against the Play-installed app before production.\n');
 console.log('Prepared store icon, feature graphic and Arabic/English screenshots.');

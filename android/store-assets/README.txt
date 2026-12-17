@@ -1,1 +1,1 @@
-Store assets: 512x512 opaque icon; 1024x500 feature graphic; actual local release UI screenshots at 1080x2340. Screenshots use public park data and contain no private accounts or synthetic reviews. Confirm screenshots against the Play-installed app before production.
+Store assets: 512x512 opaque icon; 1024x500 feature graphic; actual local release UI screenshots at 1080x1920. Screenshots use public park data and contain no private accounts or synthetic reviews. Confirm screenshots against the Play-installed app before production.

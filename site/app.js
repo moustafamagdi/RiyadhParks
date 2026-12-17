@@ -122,6 +122,9 @@
   document.addEventListener('click',e=>{const b=e.target.closest('[data-rp-favorite]');if(b){e.preventDefault();toggleFavorite(b.dataset.rpFavorite);}});
   document.getElementById('rpShare')?.addEventListener('click',showShare);document.getElementById('rpFavorites')?.addEventListener('click',renderFavorites);document.getElementById('rpAccount')?.addEventListener('click',showAccount);document.getElementById('rpLeaderboard')?.addEventListener('click',showLeaderboard);document.getElementById('rpInstall')?.addEventListener('click',install);
   window.RPApp={socialUI:{shell,api,notify,button,el,t,english},openAccount:showAccount,openFavorites:renderFavorites,openLeaderboard:showLeaderboard,openVisit:showVisit,submit:(payload,apiBase)=>fetch(window.RP_MEMBERS_ENABLED===true?'/api/member/submissions':apiBase+'/api/submissions',{method:'POST',credentials:window.RP_MEMBERS_ENABLED===true?'same-origin':'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})};
+  const playLink=document.getElementById('rpGooglePlay');
+  function playLabel(){if(!playLink)return;playLink.hidden=nativeAndroidApp||!!navigator.standalone||matchMedia('(display-mode: standalone)').matches;playLink.querySelector('span').textContent=english()?'Get it on Google Play':'حمّل من Google Play';}
+  playLabel();window.addEventListener('rplanguagechange',playLabel);matchMedia('(display-mode: standalone)').addEventListener('change',playLabel);
   labels();offline();
   if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>{
     const start=()=>navigator.serviceWorker.register('/sw.js').then(r=>{registration=r;labels();r.addEventListener('updatefound',()=>r.installing?.addEventListener('statechange',()=>labels()));}).catch(()=>{});

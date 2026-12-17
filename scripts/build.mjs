@@ -5,6 +5,7 @@ import './sync-locales.mjs';
 import {buildSeo} from './seo.mjs';
 import {preparePwa,finishPwa} from './pwa.mjs';
 import {optimizeVisitor} from './visitor-assets.mjs';
+import {homepageCards} from './homepage.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const api=process.env.RP_API_BASE||'';
 const key=process.env.RP_SITE_KEY||'';
@@ -44,6 +45,9 @@ if(process.env.RP_SEO_OVERLAY==='true') {
   overlay=await response.json();if(overlay.ok!==true||!overlay.overrides||!Array.isArray(overlay.addedParks))throw Error('Invalid public SEO overlay.');
 }
 const {parks:seoParks}=await buildSeo({root,out,api,overlay,pwa});
+const listMarker=/(<div id="parksList"[^>]*>)<\/div>/;
+if(!listMarker.test(html))throw Error('Expected the homepage catalogue container.');
+html=html.replace(listMarker,(_,open)=>open+homepageCards(seoParks)+'</div>');
 html=html.replace(/(<span id="headerCountBadge"[^>]*>)[^<]*/,`$1${seoParks.length} من ${seoParks.length} حديقة`);
 html=html.replace(/(<span id="resultsSummary"[^>]*>)[^<]*/,`$1عرض ${seoParks.length} حديقة مطابقة`);
 html=html.replace('</head>',`<script>window.RP_SEO_IDS=new Set(${js(seoParks.map(p=>p.id))});</script></head>`);

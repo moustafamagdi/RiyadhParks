@@ -29,6 +29,11 @@ try {
   const mapUrl=html.match(/src="(\/assets\/map\.[^"]+\.js)"/)[1];const mapCode=await readFile(resolve(dist,mapUrl.slice(1)),'utf8');
   assert.ok(!mapCode.includes('liveReviews'));assert.ok(Buffer.byteLength(mapCode)<650000,'Unused legacy review bodies must not return to the map bundle');
   browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox']});
+  const noJs=await browser.newPage({javaScriptEnabled:false,viewport:{width:390,height:844}});
+  await noJs.goto(origin);assert.equal(await noJs.locator('#parksList article').count(),50,'Homepage must contain real park content without JavaScript');
+  assert.equal(await noJs.locator('link[rel=canonical]').getAttribute('href'),'https://riyadhparks.com/');
+  const firstPark=await noJs.locator('#parksList h2').first().innerText();
+  await noJs.locator('#parksList .park-detail-link').first().click();assert.equal(await noJs.locator('main h1').innerText(),firstPark);await noJs.close();
   const cold=await browser.newPage({viewport:{width:390,height:844}});
   await cold.addInitScript(()=>{window.testShifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.testShifts.push({value:e.value,sources:e.sources.map(s=>({node:s.node?.id||s.node?.tagName,from:s.previousRect.toJSON(),to:s.currentRect.toJSON()}))});}).observe({type:'layout-shift',buffered:true});});
   await cold.route(/arcgisonline\.com|overpass|openstreetmap\.org/,r=>r.abort());

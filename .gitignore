@@ -10,3 +10,13 @@ tests/artifacts/
 test-results/
 playwright-report/
 *.log
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+android/*.apk
+android/*.aab
+android/*.idsig
+android/*.keystore
+android/*.jks
+android-tools/audit-local.json

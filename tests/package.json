@@ -8,7 +8,7 @@
   "scripts": {
     "demo": "node local-project.mjs",
     "test:demo": "node integrated.mjs",
-    "test:all": "node complete.mjs && node isolation.mjs && node d1-scenario.mjs && node auth-claims.mjs && node integrated.mjs && node localization.mjs && node analytics.mjs && node seo.mjs && node visitor-build.mjs && node members.mjs && node app.mjs && node google.mjs && node leaderboard.mjs && node sw-update.mjs && node visits.mjs && node visits-ui.mjs && node shares.mjs && node shares-ui.mjs && node social.mjs && node social-ui.mjs && node notifications.mjs && node notifications-ui.mjs && node geocode.mjs && node geocode-ui.mjs && node mobile-ux.mjs && node asset-revisions.mjs && node layout-stability.mjs"
+    "test:all": "node complete.mjs && node isolation.mjs && node d1-scenario.mjs && node auth-claims.mjs && node integrated.mjs && node localization.mjs && node analytics.mjs && node seo.mjs && node visitor-build.mjs && node members.mjs && node app.mjs && node google.mjs && node leaderboard.mjs && node sw-update.mjs && node visits.mjs && node visits-ui.mjs && node shares.mjs && node shares-ui.mjs && node social.mjs && node social-ui.mjs && node notifications.mjs && node notifications-ui.mjs && node geocode.mjs && node geocode-ui.mjs && node mobile-ux.mjs && node asset-revisions.mjs && node layout-stability.mjs && node android.mjs"
   },
   "overrides": {
     "undici": "7.30.1",

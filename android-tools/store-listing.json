@@ -1,0 +1,21 @@
+{
+  "ar": {
+    "title": "دليل حدائق الرياض",
+    "shortDescription": "اكتشف حدائق الرياض، اعثر على الأقرب، وخطط طلعتك مع أصحابك.",
+    "fullDescription": "دليل مستقل يساعدك تختار حديقة في الرياض حسب حيّك والمرافق التي تحتاجها.\n\n• ابحث باسم الحديقة أو الحي، واستكشف الحدائق على الخريطة أو صور الأقمار الصناعية.\n• صفِّ النتائج حسب ألعاب الأطفال، مسارات المشي، دورات المياه، المواقف والمرافق الأخرى المسجلة.\n• استخدم موقعك اختياريًا للعثور على حديقة قريبة وافتح الاتجاهات في خدمة الخرائط.\n• احفظ حدائقك المفضلة على جهازك.\n• ادخل بحساب Google لإضافة الأصدقاء بموافقتهم وتخطيط طلعة مع صديق أو مجموعة، مع اقتراحات تراعي نقاط الانطلاق والمتطلبات والتصويت.\n• ساهم بتصحيح أو اقتراح حديقة أو تقييم، وساعد في التحقق من المرافق. تُراجع المشاركات قبل اعتمادها.\n• واجهة عربية وإنجليزية ووضع فاتح وداكن.\n\nالتصفح متاح دون حساب. تحتاج الخريطة وتحديث المعلومات والمشاركة إلى الإنترنت. الموقع الحالي اختياري ولا يوجد تتبع في الخلفية. المسافات التقريبية بخط مستقيم وليست وقت قيادة.\n\nالدليل مستقل وغير تابع لجهة حكومية. قد تتغير المواعيد والرسوم وحالة المرافق؛ تأكد منها قبل الزيارة."
+  },
+  "en-US": {
+    "title": "Riyadh Parks Guide",
+    "shortDescription": "Find nearby Riyadh parks, filter facilities and plan an outing with friends.",
+    "fullDescription": "An independent guide to help you choose a park in Riyadh by district and the facilities you need.\n\n• Search parks and districts and explore a map or satellite imagery.\n• Filter listed playgrounds, walking paths, restrooms, parking and other facilities.\n• Optionally use your location to find a nearby park and open directions in a maps service.\n• Save favorites on your device.\n• Sign in with Google to add friends with their consent and plan an outing with one or more friends. Suggestions consider starting points, preferences and group votes.\n• Suggest park corrections, propose a park, leave a rating or help check facilities. Contributions are reviewed before approval.\n• Arabic and English, with light and dark themes.\n\nBrowsing does not require an account. Maps, live information and contributions require an internet connection. Current location is optional, with no background tracking. Approximate straight-line distances are not driving times.\n\nThis is an independent guide, not a government app. Opening hours, admission fees and facilities may change; confirm before visiting."
+  },
+  "supportEmail": "moustafa.magdi@gmail.com",
+  "website": "https://riyadhparks.com/",
+  "privacyPolicy": "https://riyadhparks.com/privacy",
+  "accountDeletion": "https://riyadhparks.com/account-deletion",
+  "categorySuggestion": "Travel & Local",
+  "releaseNotes": {
+    "ar": "الإصدار الأول من دليل حدائق الرياض: بحث وخريطة ومفضلة وطلعات الأصدقاء ومساهمات الزوار.",
+    "en-US": "First Android release: park search, map, favorites, group outings and visitor contributions."
+  }
+}

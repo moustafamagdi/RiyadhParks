@@ -1,0 +1,12 @@
+{
+  "name": "riyadhparks-android-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Official Bubblewrap tooling for the Riyadh Parks Trusted Web Activity",
+  "scripts": {
+    "bubblewrap": "bubblewrap"
+  },
+  "devDependencies": {
+    "@bubblewrap/cli": "1.28.1"
+  }
+}

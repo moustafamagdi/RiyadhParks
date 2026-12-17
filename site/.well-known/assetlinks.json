@@ -1,0 +1,15 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.riyadhparks.app",
+      "sha256_cert_fingerprints": [
+        "72:9B:01:41:06:4D:50:BC:81:E9:AC:D4:37:24:92:31:80:67:86:9B:C6:C1:A6:CE:CD:73:0B:39:A1:7E:8F:91",
+        "CC:B3:EC:F0:35:66:30:BB:72:2F:E8:53:96:06:EA:6D:91:25:96:49:DA:6A:FF:A8:2B:A2:13:DB:47:84:54:B3",
+        "52:3D:47:78:CD:D4:6A:12:4F:CF:70:89:86:AA:5C:42:A2:A0:22:84:82:ED:31:0A:7C:E4:D2:4A:C0:1A:37:34",
+        "C5:79:00:29:28:7A:43:BB:3E:64:06:BD:4D:AA:48:1C:4F:26:06:D9:98:97:73:A4:96:BB:E7:BE:4E:53:0D:8C"
+      ]
+    }
+  }
+]

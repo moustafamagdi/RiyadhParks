@@ -27,7 +27,8 @@
   async function api(path,data,method='POST'){const r=await fetch('/api/member'+path,{method,credentials:'same-origin',cache:'no-store',headers:data?{'Content-Type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{})});const value=await r.json();if(!r.ok||!value.ok)throw new Error(value.error||'connection');return value;}
   function errorMessage(error){return words[error?.message]?t(error.message):error?.name==='NotAllowedError'||error?.name==='AbortError'?t('connection'):t('connection');}
   async function busy(b,fn){b.disabled=true;try{await fn();}catch(e){notify(errorMessage(e));}finally{b.disabled=false;}}
-  let googleLoader,pendingVisitPark=null,appInstalled=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches;try{appInstalled=appInstalled||localStorage.getItem('rp-installed-v1')==='yes';if(appInstalled)localStorage.setItem('rp-installed-v1','yes');}catch{}
+  const nativeAndroidApp=/^android-app:\/\/com\.riyadhparks\.app(?:\/|$)/.test(document.referrer);
+  let googleLoader,pendingVisitPark=null,appInstalled=nativeAndroidApp||!!navigator.standalone||matchMedia('(display-mode: standalone)').matches;try{appInstalled=appInstalled||localStorage.getItem('rp-installed-v1')==='yes';if(appInstalled)localStorage.setItem('rp-installed-v1','yes');}catch{}
   function googleButton(c,data,link){
     if(!data.google?.enabled)return;
     const section=el('section');if(link&&!data.google.linked)section.append(el('p',t('googleLink'),'rp-app-muted'));c.append(section);
@@ -112,7 +113,7 @@
   }
   function labels(){for(const [id,key] of [['rpTrips','trips'],['rpShare','share'],['rpFavorites','favorites'],['rpAccount','account'],['rpLeaderboard','leaderboard'],['rpInstall',registration?.waiting&&registration?.active?'update':'install']]){const b=document.getElementById(id);if(b){b.textContent=t(key);if(id==='rpInstall'){const update=!!(registration?.waiting&&registration?.active);b.hidden=!update&&(appInstalled||!promptEvent||!document.querySelector('.rp-site-header'));b.classList.toggle('rp-update-available',update);document.querySelector('.rp-header-actions')?.classList.toggle('rp-can-install',!b.hidden&&!update);}}}refreshHearts();refreshVisitButtons();window.dispatchEvent(new Event('rpnavlabels'));}
   function offline(){let note=document.getElementById('rpOffline');if(!navigator.onLine){if(!note){note=el('p',undefined,'rp-offline');note.id='rpOffline';note.setAttribute('role','status');document.body.prepend(note);}note.textContent=t('offline');}else note?.remove();}
-  window.addEventListener('appinstalled',()=>{appInstalled=true;try{localStorage.setItem('rp-installed-v1','yes');}catch{}promptEvent=null;labels();});matchMedia('(display-mode: standalone)').addEventListener('change',e=>{appInstalled=e.matches||!!navigator.standalone;labels();});
+  window.addEventListener('appinstalled',()=>{appInstalled=true;try{localStorage.setItem('rp-installed-v1','yes');}catch{}promptEvent=null;labels();});matchMedia('(display-mode: standalone)').addEventListener('change',e=>{appInstalled=nativeAndroidApp||e.matches||!!navigator.standalone;labels();});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();if(!appInstalled){promptEvent=e;labels();}});
   window.addEventListener('rpthemechange',()=>{document.documentElement.classList.add('rp-theme-changing');void document.documentElement.offsetWidth;requestAnimationFrame(()=>document.documentElement.classList.remove('rp-theme-changing'));});
   window.addEventListener('online',offline);window.addEventListener('offline',offline);

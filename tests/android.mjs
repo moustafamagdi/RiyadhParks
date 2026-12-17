@@ -14,10 +14,17 @@ try{
  await p.evaluate(()=>{const e=new Event('beforeinstallprompt');e.prompt=async()=>{};e.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(e);});
  assert.equal(await p.locator('#rpInstall').isVisible(),false,'The verified Android app must not offer another installation');
  assert.equal(await p.locator('#rpGooglePlay').isVisible(),false,'The Android app must not advertise its own download');
- const web=await browser.newContext({viewport:{width:360,height:800}}),home=await web.newPage();
+ const web=await browser.newContext({viewport:{width:360,height:800},userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'}),home=await web.newPage();
  await home.goto(demo.url);await home.locator('#rpGooglePlay:visible').waitFor();
  assert.equal(await home.locator('#rpGooglePlay').getAttribute('href'),'https://play.google.com/store/apps/details?id=com.riyadhparks.app');
  assert.match(await home.locator('#rpGooglePlay').innerText(),/حمّل/);
+ await home.evaluate(()=>{const e=new Event('beforeinstallprompt');e.prompt=async()=>{};e.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(e);});
+ assert.equal(await home.locator('#rpInstall').isVisible(),false,'Android browsers offer Google Play instead of PWA installation');
+ assert.equal(await home.locator('#rpGooglePlay').isVisible(),true);
+ const desktop=await browser.newContext(),regular=await desktop.newPage();await regular.goto(demo.url);await regular.locator('.rp-primary-nav #rpAccount').waitFor();
+ assert.equal(await regular.locator('#rpGooglePlay').isVisible(),false,'Other devices keep regular installation');
+ await regular.evaluate(()=>{const e=new Event('beforeinstallprompt');e.prompt=async()=>{};e.userChoice=Promise.resolve({outcome:'dismissed'});window.dispatchEvent(e);});
+ await regular.locator('#rpInstall:visible').waitFor();await desktop.close();
  assert.equal(await home.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await home.goto(demo.url+'/?lang=en');await home.getByRole('link',{name:'Get it on Google Play',exact:true}).waitFor();await web.close();
  await p.goto(demo.url+'/account-deletion.html');await p.getByRole('heading',{name:'حذف حسابك وبياناته',exact:true}).waitFor();assert.ok(await p.getByRole('link',{name:'moustafa.magdi@gmail.com',exact:true}).count());

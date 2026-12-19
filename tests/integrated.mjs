@@ -47,6 +47,8 @@ try{
  const tab=(t)=>owner.locator('.tab-btn[data-tab='+t+']').click();
  const mutate=async(trigger,suffix,method='POST')=>{const w=owner.waitForResponse(r=>r.request().method()===method&&r.url().endsWith(suffix));await trigger();const v=await (await w).json();return v;};
  // Optional visitor English is a deliberate moderation choice, not Arabic copied across.
+ // Begin a separate scenario without inheriting the disposable demo's submission quota.
+ await demo.db.prepare('DELETE FROM rate_limits').run();
  const ghaf='amana-375';
  async function queueName(name){
    const result=await visitor.request.post(demo.url+'/api/submissions',{data:{type:'correction',parkId:ghaf,fields:{name},challenge:'local-synthetic-challenge'},headers:{Origin:demo.url}});

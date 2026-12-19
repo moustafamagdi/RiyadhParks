@@ -1,6 +1,6 @@
 import base from './visit-base.js';
 const byId=new Map(base.map(p=>[p.id,p]));
-export const VISIT_QUESTIONS=['surface','restrooms','fenced'];
+export const VISIT_QUESTIONS=['surface','restrooms','fenced','kids','walking','parking'];
 const period=()=>new Date(Date.now()+10800000).toISOString().slice(0,7);
 const validAnswer=(q,a)=>q==='surface'?['sand','rubber'].includes(a):['yes','no'].includes(a);
 export async function visitPark(env,id){
@@ -21,7 +21,7 @@ export async function visitRequest(request,env,member,{reply,fail,bodyOf,limited
   if(url.pathname==='/api/member/visit-questions'&&request.method==='GET'){
     const id=url.searchParams.get('parkId');if(!/^[a-z0-9-]{1,100}$/.test(id||'')||!await visitPark(env,id))return fail('unknown_park',404);
     const answered=member?(await env.DB.prepare('SELECT question FROM visit_answers WHERE member_id=? AND park_id=? AND period=?').bind(member.id,id,period()).all()).results.map(r=>r.question):[];
-    return reply({ok:true,parkId:id,period:period(),signedIn:!!member,answered});
+    return reply({ok:true,parkId:id,period:period(),signedIn:!!member,questions:VISIT_QUESTIONS,answered});
   }
   if(url.pathname!=='/api/member/visit-answers'||request.method!=='POST')return fail('not_found',404);
   if(!member)return fail('login_required',401);
@@ -56,7 +56,7 @@ export async function visitSummary(env){
   for(const row of results){const key=row.parkId+':'+row.question;if(!groups.has(key)){if(groups.size>=20)continue;groups.set(key,{parkId:row.parkId,question:row.question,answers:[]});}groups.get(key).answers.push({answer:row.answer,count:row.count,pending:row.pending,approved:row.approved});}
   for(const group of groups.values()){
     if(!parks.has(group.parkId))parks.set(group.parkId,await visitPark(env,group.parkId));const p=parks.get(group.parkId);
-    group.current=!p?null:group.question==='surface'?p.surface:group.question==='fenced'?(typeof p.fenced==='boolean'?(p.fenced?'yes':'no'):null):((p.features||[]).includes('restrooms')?'yes':p._featuresKnown?'no':null);
+    group.current=!p?null:group.question==='surface'?p.surface:group.question==='fenced'?(typeof p.fenced==='boolean'?(p.fenced?'yes':'no'):null):((p.features||[]).includes(group.question)?'yes':p._featuresKnown?'no':null);
     group.disputed=group.answers.length>1;
   }
   return {ok:true,since,groups:[...groups.values()]};

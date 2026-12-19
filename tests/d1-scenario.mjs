@@ -11,7 +11,25 @@ const mf=new Miniflare({modules:[{type:'ESModule',path:modules[0].path,contents:
 try {
 const db=await mf.getD1Database('DB');
 const sql=readFileSync(`${root}/worker/schema.sql`,'utf8').replace(/--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
-await db.batch(sql.map(s=>db.prepare(s)));
+// Start with the previous constraint, then apply the pending D1 migration over a real saved answer.
+await db.batch(sql.map(s=>db.prepare(s.replace("('surface','restrooms','fenced','kids','walking','parking')","('surface','restrooms','fenced')"))));
+await db.batch([
+ db.prepare("INSERT INTO members(id,alias,created_at) VALUES('visit-member','Example tester',0)"),
+ db.prepare("INSERT INTO submissions(id,type,park_id,payload,status,submitted_at) VALUES('legacy-answer','correction','park','{}','approved','2026-01-01')"),
+ db.prepare("INSERT INTO visit_answers VALUES('legacy-answer','visit-member','park','fenced','no','2026-01','2026-01-01')"),
+]);
+const migrate=readFileSync(`${root}/worker/migrations/0010_expand_visit_questions.sql`,'utf8').replace(/--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
+await db.batch(migrate.map(s=>db.prepare(s)));
+assert.equal((await db.prepare("SELECT answer FROM visit_answers WHERE submission_id='legacy-answer'").first()).answer,'no');
+await db.batch([
+ db.prepare("INSERT INTO submissions(id,type,park_id,payload,status,submitted_at) VALUES('new-answer','correction','park','{}','pending','2026-01-02')"),
+ db.prepare("INSERT INTO visit_answers VALUES('new-answer','visit-member','park','parking','yes','2026-01','2026-01-02')"),
+]);
+await db.prepare("DELETE FROM submissions WHERE id='legacy-answer'").run();
+assert.equal(await db.prepare("SELECT answer FROM visit_answers WHERE submission_id='legacy-answer'").first(),null);
+assert.equal((await db.prepare("SELECT answer FROM visit_answers WHERE submission_id='new-answer'").first()).answer,'yes');
+await db.prepare("DELETE FROM members WHERE id='visit-member'").run();
+assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM visit_answers').first()).n,0);
 const origin='https://local.example';
 const req=async(path,method='GET',data)=>{const res=await mf.dispatchFetch(origin+path,{method,...(data?{body:JSON.stringify(data),headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.11'}}:{})});return [res.status,await res.json()];};
 const parkId='king-abdullah-malaz';

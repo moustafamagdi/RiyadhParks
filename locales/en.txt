@@ -507,3 +507,15 @@ Diriyyah Park حديقة الدرعية|Diriyah Park
 الاتجاهات|Directions
 رجوع|Back
 هذا الإشعار يشمل موقع دليل حدائق الرياض وتطبيق Android الذي يفتح الموقع في متصفح متوافق.|This notice covers the Riyadh Parks Guide website and Android app, which opens the website in a compatible browser.
+
+الاسم الإنجليزي عند الموافقة|English name on approval
+اختر ما سيحدث للاسم الإنجليزي|Choose what to do with the English name
+الإبقاء على الاسم الحالي|Keep the current English name
+اعتماد اسم إنجليزي مراجع|Use a reviewed English name
+الاسم الإنجليزي الحالي:|Current English name:
+لا يوجد اسم إنجليزي مسجل|No English name is recorded
+الاسم الإنجليزي المراجع|Reviewed English name
+اختر الإبقاء على الاسم الإنجليزي أو اكتب اسمًا مراجعًا.|Keep the English name or enter a reviewed one.
+الاسم المقترح مطابق للاسم الحالي. يمكنك رفض الاقتراح دون تعديل البيانات.|The proposed name is unchanged. You can reject it without changing park information.
+راجع الاسم الإنجليزي قبل اعتماد التغيير.|Review the English name before approving the change.
+راجع اختيار الاسم الإنجليزي أو صحّح الاسم المكتوب.|Check your English-name choice or correct the name you entered.

@@ -46,6 +46,37 @@ try{
  f=await show('تقييم حديقة');await f.getByRole('combobox',{name:'الحديقة',exact:true}).selectOption(id);await f.getByRole('button',{name:'5 من 5'}).click();const stars=await send(f,'إرسال التقييم للمراجعة');await close(f);await decision(stars,'موافقة ونشر');assert.deepEqual((await ov()).visitorRatings[id],{count:2,avg:4.5});
  const tab=(t)=>owner.locator('.tab-btn[data-tab='+t+']').click();
  const mutate=async(trigger,suffix,method='POST')=>{const w=owner.waitForResponse(r=>r.request().method()===method&&r.url().endsWith(suffix));await trigger();const v=await (await w).json();return v;};
+ // Optional visitor English is a deliberate moderation choice, not Arabic copied across.
+ const ghaf='amana-375';
+ async function queueName(name){
+   const result=await visitor.request.post(demo.url+'/api/submissions',{data:{type:'correction',parkId:ghaf,fields:{name},challenge:'local-synthetic-challenge'},headers:{Origin:demo.url}});
+   assert.equal(result.status(),202);const {id}=await result.json();
+   await owner.reload({waitUntil:'domcontentloaded'});
+   const q=owner.locator('#queueList article').filter({hasText:name});
+   await q.getByRole('combobox',{name:'الاسم الإنجليزي عند الموافقة'}).waitFor();
+   return {q,id};
+ }
+ let queuedName=await queueName('حديقة الغاف التجريبية');
+ let choice=queuedName.q.getByRole('combobox',{name:'الاسم الإنجليزي عند الموافقة'});
+ let approveName=queuedName.q.getByRole('button',{name:'موافقة ونشر'});
+ await approveName.click();
+ await owner.getByText('اختر الإبقاء على الاسم الإنجليزي أو اكتب اسمًا مراجعًا.',{exact:true}).waitFor();
+ assert.equal((await ov()).overrides[ghaf],undefined);
+ assert.equal(await queuedName.q.getByRole('textbox',{name:'الاسم الإنجليزي المراجع'}).isVisible(),false);
+ await choice.selectOption('keep');
+ assert.ok((await mutate(()=>approveName.click(),'/submissions/'+queuedName.id+'/decision')).ok);
+ assert.equal((await ov()).overrides[ghaf].name,'حديقة الغاف التجريبية');
+ assert.equal((await ov()).overrides[ghaf].nameEn,undefined,'Keep retains the catalog English name without an override');
+ queuedName=await queueName('حديقة السرو التجريبية');
+ choice=queuedName.q.getByRole('combobox',{name:'الاسم الإنجليزي عند الموافقة'});
+ approveName=queuedName.q.getByRole('button',{name:'موافقة ونشر'});
+ await choice.selectOption('replace');
+ await queuedName.q.getByRole('textbox',{name:'الاسم الإنجليزي المراجع'}).fill('Cypress Test Park');
+ assert.ok((await mutate(()=>approveName.click(),'/submissions/'+queuedName.id+'/decision')).ok);
+ const renamed=(await ov()).overrides[ghaf];
+ assert.equal(renamed.name,'حديقة السرو التجريبية');
+ assert.equal(renamed.nameEn,'Cypress Test Park');
+ assert.ok(renamed.searchAliases.includes('Al Ghaf Park'));
  await tab('editor');await owner.getByText('إضافة حديقة مباشرةً',{exact:true}).first().click();
  const initial='حديقة نص السجل التجريبي';await owner.getByLabel('اسم الحديقة الجديدة',{exact:true}).fill(initial);await owner.getByLabel('حي الحديقة الجديدة',{exact:true}).fill('النرجس');await owner.getByLabel('عرض الحديقة الجديدة',{exact:true}).fill('24.83');await owner.getByLabel('طول الحديقة الجديدة',{exact:true}).fill('46.70');
  const direct=await mutate(()=>owner.getByRole('button',{name:'إضافة الحديقة مباشرةً',exact:true}).click(),'/api/admin/parks');assert.equal(direct.ok,true);const directId=direct.park.id;

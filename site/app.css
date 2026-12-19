@@ -30,7 +30,7 @@ html[data-theme=dark] #nearestDirectionsLink{background:#1c2d3d!important;color:
 .leaflet-popup-content .rp-popup-body{padding:14px;line-height:1.7}.leaflet-popup-content .rp-popup-body h2{margin:0;line-height:1.6}.leaflet-popup-content .rp-popup-body p{margin:6px 0}
 .rp-popup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:12px;margin-top:12px;border-top:1px solid #cbd5e1}
 .leaflet-popup-content .rp-popup-action{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;padding:9px 8px;border:1px solid #94a3b8;border-radius:10px;background:#fff;color:#334155;font:600 12px/1.5 system-ui;text-align:center;text-decoration:none;cursor:pointer}
-.leaflet-popup-content .rp-popup-directions{grid-column:1/-1;background:#047857;border-color:#047857;color:#fff!important}.leaflet-popup-content .rp-popup-directions:hover{background:#065f46}
+.leaflet-popup-content .rp-popup-directions{background:#047857;border-color:#047857;color:#fff!important}.leaflet-popup-content .rp-popup-directions:hover{background:#065f46}
 .leaflet-popup-content .rp-popup-review{background:#ecfdf5;border-color:#6eaa94;color:#065f46}.leaflet-popup-content .rp-popup-correction:hover{background:#f1f5f9}.leaflet-popup-content .rp-popup-review:hover{background:#d1fae5}
 .leaflet-popup-content .rp-popup-action:focus-visible{outline:3px solid #0d9488;outline-offset:2px}
 .leaflet-container a.leaflet-popup-close-button{width:30px;height:30px;top:5px;right:5px;border-radius:8px;background:#ffffffeb;color:#334155;font:22px/30px system-ui;z-index:1}
@@ -153,3 +153,18 @@ html[data-theme=dark] .rp-header-actions>#rpInstall{background:#153b35;color:#a7
  .rp-park-facts,.rp-park-tags,.rp-park-actions{margin-block-start:5px}
  .rp-park-actions{padding-block-start:4px;gap:4px}
 }
+
+
+/* Keep the three primary popup actions together; no extra sticky row. */
+.rp-popup-primary{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:5px;align-items:stretch}
+.rp-popup-primary.rp-popup-has-details{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+.leaflet-popup-content .rp-popup-primary .rp-popup-action{padding-inline:4px;overflow-wrap:anywhere}
+.leaflet-popup-content .rp-popup-details{background:#ecfdf5;border-color:#6eaa94;color:#065f46!important}
+.leaflet-popup-content .rp-popup-details:hover{background:#d1fae5}
+.leaflet-popup-content .rp-popup-favorite{width:44px;height:100%;min-height:44px;background:#fff;color:#9f1239}
+.leaflet-popup-content .rp-popup-favorite[aria-pressed=true]{background:#fff1f2;border-color:#be123c}
+.leaflet-popup-content .rp-popup-favorite:focus-visible{outline:3px solid #0d9488;outline-offset:2px}
+html[data-theme=dark] .leaflet-popup-content .rp-popup-details{background:#153b35;border-color:#628574;color:#a7f3d0!important}
+html[data-theme=dark] .leaflet-popup-content .rp-popup-details:hover{background:#205448}
+html[data-theme=dark] .leaflet-popup-content .rp-popup-favorite{background:#1e293b;border-color:#64748b;color:#fda4af}
+html[data-theme=dark] .leaflet-popup-content .rp-popup-favorite[aria-pressed=true]{background:#4b2332;border-color:#fda4af}

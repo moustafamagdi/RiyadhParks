@@ -55,6 +55,39 @@ try{
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
   await context.close();
  }
+ // The compact map card can open the canonical detail page or toggle the existing device-local favorite.
+ for(const [width,lang] of [[320,'ar'],[390,'en']]){
+  const p=await browser.newPage({viewport:{width,height:780}});
+  await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());
+  await p.goto(origin+'/?park=amana-375&lang='+lang);
+  const popup=p.locator('.leaflet-popup-content');
+  const title=lang==='en'?'Al Ghaf Park':'حديقة الغاف';
+  await popup.getByRole('heading',{name:title,exact:true}).waitFor();
+  if(lang==='en')await tool(p,'themeToggle');
+  const favorite=popup.locator('[data-rp-favorite=amana-375]'),details=popup.locator('.rp-popup-details');
+  assert.equal(await details.innerText(),lang==='en'?'Park details':'تفاصيل الحديقة');
+  assert.equal(await details.getAttribute('href'),(lang==='en'?'/en':'')+'/parks/amana-375/');
+  assert.equal(await favorite.getAttribute('aria-pressed'),'false');
+  const box=await favorite.boundingBox();assert.ok(box.width>=44&&box.height>=44);
+  assert.equal(await popup.locator('.rp-popup-directions').isVisible(),true);
+  assert.equal(await popup.locator('.rp-popup-correction').isVisible(),true);
+  assert.equal(await popup.locator('.rp-popup-review').isVisible(),true);
+  await favorite.click();assert.equal(await favorite.getAttribute('aria-pressed'),'true');
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('rp-favorites-v1'))[0].id),'amana-375');
+  await p.reload();
+  await popup.getByRole('heading',{name:title,exact:true}).waitFor();
+  assert.equal(await favorite.getAttribute('aria-pressed'),'true','Opening a saved park again shows its existing heart');
+  await details.click();
+  await p.getByRole('heading',{name:title,exact:true,level:1}).waitFor();
+  assert.ok(new URL(p.url()).pathname.endsWith('/parks/amana-375/'));
+  const onDetail=p.locator('main [data-rp-favorite=amana-375]');
+  assert.equal(await onDetail.getAttribute('aria-pressed'),'true');
+  await onDetail.click();
+  await p.goBack();
+  await popup.getByRole('heading',{name:title,exact:true}).waitFor();
+  assert.equal(await favorite.getAttribute('aria-pressed'),'false','The heart stays in sync across the details page and the map');
+  await p.close();
+ }
  const p=await browser.newPage({viewport:{width:390,height:844}});await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());await p.goto(origin);
  await tool(p,'communityBtn');const dialog=p.getByRole('dialog');
  await dialog.getByRole('textbox',{name:'اسم الحديقة',exact:true}).fill('حديقة اختبار المراحل');await dialog.getByRole('textbox',{name:'الحي',exact:true}).fill('العوالي');

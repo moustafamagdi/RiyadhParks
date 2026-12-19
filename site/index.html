@@ -595,6 +595,9 @@
       }
     }
 
+    // Leaflet retains the old popup briefly to fade it out. Hide its controls
+    // immediately so they cannot intercept taps or steal focus after a redraw.
+    map.on('popupclose',({popup})=>popup.getElement()?.remove());
     map.on('popupopen',()=>window.dispatchEvent(new Event('rpparkpopupopen')));
 
     let currentFiltered = [];

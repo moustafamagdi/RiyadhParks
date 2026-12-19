@@ -118,7 +118,7 @@ try {
   await factsPage.locator('#featureChips').getByRole('button',{name:'ألعاب ترتان/مطاطية',exact:true}).click();
   assert.equal(await cards.count(),1,'Approved rubber must match even without its legacy tag');
   await cards.locator('.park-map-btn').click();
-  const samePopup=factsPage.locator('.leaflet-popup-content');
+  const samePopup=factsPage.locator('.leaflet-popup:not([hidden]) .leaflet-popup-content');
   await samePopup.getByText('غير مسوّرة',{exact:true}).waitFor();
   assert.equal(await samePopup.getByText('مسوّرة (بسور)',{exact:true}).count(),0);
   assert.equal(await samePopup.getByText('أرضية ألعاب ترتان',{exact:true}).count(),1);

@@ -60,7 +60,7 @@ try{
   const p=await browser.newPage({viewport:{width,height:780}});
   await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());
   await p.goto(origin+'/?park=amana-375&lang='+lang);
-  const popup=p.locator('.leaflet-popup-content');
+  const popup=p.locator('.leaflet-popup:not([hidden]) .leaflet-popup-content');
   const title=lang==='en'?'Al Ghaf Park':'حديقة الغاف';
   await popup.getByRole('heading',{name:title,exact:true}).waitFor();
   if(lang==='en')await tool(p,'themeToggle');

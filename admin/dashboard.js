@@ -18,7 +18,7 @@ let baseById = new Map();
 let overlay = { overrides: {}, addedParks: [], visitorReviews: {}, visitorRatings: {} };
 let queue = [];
 let visitGroups=new Map();
-const VISIT_LABELS={surface:'ما نوع أرضية الألعاب؟',restrooms:'هل توجد دورات مياه؟',fenced:'هل الحديقة مسوّرة؟'};
+const VISIT_LABELS={surface:'ما نوع أرضية الألعاب؟',restrooms:'هل توجد دورات مياه؟',fenced:'هل الحديقة مسوّرة؟',kids:'هل توجد منطقة ألعاب أطفال؟',walking:'هل يوجد ممشى مخصّص؟',parking:'هل توجد مواقف مخصّصة للحديقة؟'};
 const VISIT_ANSWERS={rubber:'ترتان/مطاطية',sand:'رملية',yes:'نعم',no:'لا'};
 
 function el(tag, cls, text) {

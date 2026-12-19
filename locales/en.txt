@@ -455,6 +455,9 @@ Diriyyah Park حديقة الدرعية|Diriyah Park
 ما نوع أرضية الألعاب؟|What is the playground surface?
 هل توجد دورات مياه؟|Are there restrooms?
 هل الحديقة مسوّرة؟|Is the park fenced?
+هل توجد منطقة ألعاب أطفال؟|Is there a children’s playground?
+هل يوجد ممشى مخصّص؟|Is there a dedicated walking path?
+هل توجد مواقف مخصّصة للحديقة؟|Is there dedicated parking for this park?
 إجابة زيارة|Visit answer
 إجابات زيارات الحدائق|Park visit answers
 آخر 90 يومًا، آخر إجابة لكل حساب وسؤال. تشمل الإجابات المعلقة والمعتمدة، وليست إثبات زيارة. لا تتغير البيانات دون موافقتك.|Last 90 days, latest answer per account and question. Includes pending and approved answers, not proof of a visit. Information changes only after your approval.

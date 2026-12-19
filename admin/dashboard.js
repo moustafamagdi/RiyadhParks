@@ -128,7 +128,7 @@ function renderVisitSummary(groups){
 }
 
 function renderSubmission(sub) {
-  let approvedLocation;
+  let approvedLocation, nameReview;
   const card = el('article', 'bg-white border border-slate-200 rounded-xl p-4 space-y-3');
   const head = el('div', 'flex flex-wrap items-center justify-between gap-2');
   const titleWrap = el('div', 'flex items-center gap-2 flex-wrap');
@@ -152,6 +152,28 @@ function renderSubmission(sub) {
       table.appendChild(row);
     }
     card.appendChild(table);
+    if (sub.fields?.name && !sub.fields.nameEn) {
+      const field = el('label','block text-sm font-bold','الاسم الإنجليزي عند الموافقة');
+      const mode = el('select','block w-full rounded-lg border border-slate-200 p-2 text-sm');
+      for (const [value,text] of [['','اختر ما سيحدث للاسم الإنجليزي'], ...(park?.nameEn?[['keep','الإبقاء على الاسم الحالي']]:[]), ['replace','اعتماد اسم إنجليزي مراجع']]) {
+        const option=el('option','',text); option.value=value; mode.append(option);
+      }
+      field.append(mode);
+      const current=el('p','text-xs text-slate-600');
+      const currentLabel=el('bdi','',park?.nameEn||'لا يوجد اسم إنجليزي مسجل');currentLabel.dataset.originalContent='';
+      current.append(el('span','','الاسم الإنجليزي الحالي:'),' ',currentLabel);
+      const reviewField=el('label','text-sm','الاسم الإنجليزي المراجع');
+      const input=el('input','block w-full rounded-lg border border-slate-200 p-2 text-sm');input.type='text';input.dir='ltr';input.maxLength=70;
+      reviewField.append(input);reviewField.hidden=true;
+      mode.addEventListener('change',()=>{reviewField.hidden=mode.value!=='replace';});
+      nameReview=()=>{
+        if(mode.value==='keep')return {mode:'keep'};
+        if(mode.value==='replace'&&input.value.trim())return {mode:'replace',nameEn:input.value.trim()};
+        if(mode.value==='replace')input.focus();else mode.focus();
+        return null;
+      };
+      card.append(field,current,reviewField);
+    }
   } else if (sub.type === 'new_park') {
     const grid = el('div', 'grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs');
     for (const [k, v] of Object.entries(sub.park)) {
@@ -177,7 +199,11 @@ function renderSubmission(sub) {
   const approveBtn = el('button', 'inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition');
   approveBtn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i><span>موافقة ونشر</span>';
   const shownVersion = overlay.version;
-  approveBtn.addEventListener('click', () => { if (confirm('نشر هذه المشاركة الآن؟')) decide(sub.id,'approve',approveBtn,shownVersion,approvedLocation); });
+  approveBtn.addEventListener('click', () => {
+    const review=nameReview?.();
+    if(review===null){toast('اختر الإبقاء على الاسم الإنجليزي أو اكتب اسمًا مراجعًا.');return;}
+    if(confirm('نشر هذه المشاركة الآن؟'))decide(sub.id,'approve',approveBtn,shownVersion,approvedLocation,review);
+  });
   const rejectBtn = el('button', 'inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-3.5 py-2 rounded-lg transition');
   rejectBtn.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i><span>رفض</span>';
   rejectBtn.addEventListener('click', () => decide(sub.id,'reject',rejectBtn,shownVersion));
@@ -187,15 +213,18 @@ function renderSubmission(sub) {
   return card;
 }
 
-async function decide(id, decision, btn, version, location) {
+async function decide(id, decision, btn, version, location, nameReview) {
   btn.disabled = true;
   try {
-    await api(`/api/admin/submissions/${id}/decision`, { method: 'POST', body: JSON.stringify({ decision, version, location }) });
+    await api(`/api/admin/submissions/${id}/decision`, { method: 'POST', body: JSON.stringify({ decision, version, location, nameReview }) });
     toast(decision === 'approve' ? 'تمت الموافقة ونُشر التغيير في نموذج البيانات' : 'تم الرفض');
     await refreshAll();
   } catch (e) {
     btn.disabled = false;
     if (e.message==='visit_answer_superseded') toast('اعتُمدت إجابة أحدث لهذا السؤال في الحديقة نفسها. يمكنك رفض الإجابة الأقدم.');
+    else if(e.message==='name_unchanged')toast('الاسم المقترح مطابق للاسم الحالي. يمكنك رفض الاقتراح دون تعديل البيانات.');
+    else if(e.message==='name_review_required')toast('راجع الاسم الإنجليزي قبل اعتماد التغيير.');
+    else if(e.message==='bad_name_review')toast('راجع اختيار الاسم الإنجليزي أو صحّح الاسم المكتوب.');
     else toast(e.message==='stale_change' ? 'تغيّرت البيانات. راجع القائمة المحدّثة قبل اتخاذ القرار.' : 'لم يُحفَظ القرار. حاول مرة أخرى.');
     if (e.message==='stale_change') await refreshAll();
   }

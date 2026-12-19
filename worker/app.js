@@ -321,6 +321,7 @@ async function decideSubmission(request, env, id, actor) {
   const rec = await env.DB.prepare('SELECT * FROM submissions WHERE id = ?').bind(id).first();
   if (!rec || !(['correction','new_park'].includes(rec.type) || (env.COMMUNITY_MODE==='complete' && rec.type==='review'))) return { ok: false, error: 'not_found' };
   if (rec.status !== 'pending') return bad('already_decided');
+  if (body.nameReview !== undefined && (body.decision !== 'approve' || rec.type !== 'correction')) return bad('bad_name_review');
   if (body.location !== undefined && (body.decision !== 'approve' || rec.type !== 'new_park' || !body.location || typeof body.location !== 'object' || Array.isArray(body.location) || Object.keys(body.location).some(k => !['lat','lng'].includes(k)) || !['lat','lng'].every(k => validateField(k,body.location[k]).ok))) return bad('bad_location');
 
   if (body.decision === 'reject') {
@@ -358,8 +359,28 @@ async function decideSubmission(request, env, id, actor) {
       checked[k] = c.value;
     }
     if (Object.keys(checked).length === 0) return { ok: false, error: 'no_fields' };
-    if(Object.hasOwn(checked,'name')&&!Object.hasOwn(checked,'nameEn'))checked.nameEn=checked.name;
-    if(Object.hasOwn(checked,'name')||Object.hasOwn(checked,'nameEn')) await preserveParkNames(env,rec.park_id,checked);
+    if(Object.hasOwn(checked,'name')||Object.hasOwn(checked,'nameEn')){
+      const park=await visitPark(env,rec.park_id);
+      if(!park)return bad('unknown_park');
+      const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/ +/g,' ');
+      const arabicChanged=Object.hasOwn(checked,'name')&&nameKey(checked.name)!==nameKey(park.name);
+      const hasEnglish=Object.hasOwn(checked,'nameEn');
+      if(body.nameReview!==undefined){
+        const review=body.nameReview;
+        if(hasEnglish||!review||typeof review!=='object'||Array.isArray(review))return bad('bad_name_review');
+        if(review.mode==='replace'&&Object.keys(review).every(k=>k==='mode'||k==='nameEn')){
+          const label=publicParkLabel(review.nameEn);
+          if(!label||!/\p{Script=Latin}/u.test(label))return bad('bad_name_review');
+          checked.nameEn=label;
+        }else if(review.mode==='keep'&&Object.keys(review).length===1){
+          if(arabicChanged&&!nameKey(park.nameEn))return bad('name_review_required');
+        }else return bad('bad_name_review');
+      }else if(!hasEnglish&&arabicChanged)return bad('name_review_required');
+      if(!arabicChanged)delete checked.name;
+      if(Object.hasOwn(checked,'nameEn')&&nameKey(checked.nameEn)===nameKey(park.nameEn))delete checked.nameEn;
+      if(Object.keys(checked).length===0)return bad('name_unchanged');
+      await preserveParkNames(env,rec.park_id,checked,park);
+    }else if(body.nameReview!==undefined)return bad('bad_name_review');
     const added = await env.DB.prepare('SELECT data FROM added_parks WHERE id=?').bind(rec.park_id).first();
     const before = added ? JSON.parse(added.data) : await getOverride(env, rec.park_id);
     const after = { ...before, ...checked };
@@ -712,8 +733,8 @@ function publicParkLabel(value) {
   return s.length>=2&&s.length<=70&&/^[\p{L}\p{M}\p{Nd} -]+$/u.test(s)&&/\p{L}/u.test(s)&&(s.match(/\p{Nd}/gu)||[]).length<6?s:null;
 }
 
-async function preserveParkNames(env,id,checked){
-  const park=await visitPark(env,id);
+async function preserveParkNames(env,id,checked,current){
+  const park=current??await visitPark(env,id);
   if(!park)return;
   const key=s=>String(s||'').normalize('NFKC').trim().toLowerCase();
   const active=new Set([key(checked.name??park.name),key(checked.nameEn??park.nameEn)]);

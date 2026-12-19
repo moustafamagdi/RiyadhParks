@@ -68,13 +68,16 @@ try{
   assert.equal(await details.innerText(),lang==='en'?'Park details':'تفاصيل الحديقة');
   assert.equal(await details.getAttribute('href'),(lang==='en'?'/en':'')+'/parks/amana-375/');
   assert.equal(await favorite.getAttribute('aria-pressed'),'false');
-  // Leaflet can replace the popup while the theme and the park overlay settle.
-  // Measure the current visible heart rather than a node from the previous popup.
-  await favorite.waitFor({state:'visible',timeout:5000});
-  const box=await favorite.boundingBox({timeout:5000});
-  // Leaflet transforms can introduce subpixel DOMRect rounding (for example, 43.99997).
-  const minTouchTarget=44-1/1024;
-  assert.ok(box&&box.width>=minTouchTarget&&box.height>=minTouchTarget,`The ${lang} map favorite must be visible with a 44 px touch target (${JSON.stringify(box)})`);
+  // Popup redraws may detach the heart between separate waits and measurements.
+  // Resolve the live node and sample its visible dimensions in the same frame.
+  const box=await p.waitForFunction(selector=>{
+   const heart=document.querySelector(selector);
+   if(!heart||getComputedStyle(heart).visibility!=='visible')return false;
+   const {width,height}=heart.getBoundingClientRect();
+   return width>=44-1/1024&&height>=44-1/1024;
+  },'.leaflet-popup:not([hidden]) .leaflet-popup-content [data-rp-favorite=amana-375]',{timeout:5000})
+   .catch(error=>{throw new Error(`The ${lang} map favorite did not reach a visible 44 px touch target`,{cause:error});});
+  await box.dispose();
   assert.equal(await popup.locator('.rp-popup-directions').isVisible(),true);
   assert.equal(await popup.locator('.rp-popup-correction').isVisible(),true);
   assert.equal(await popup.locator('.rp-popup-review').isVisible(),true);

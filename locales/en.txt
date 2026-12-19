@@ -42,6 +42,8 @@
 أبجدياً|Alphabetical
 المميزات والخدمات الأساسية|Amenities and facilities
 إعادة ضبط|Reset
+إعادة ضبط الفلاتر|Reset filters
+مسح البحث|Clear search
 نطاق الخريطة|Map bounds
 نطاق الخريطة ✓|Map bounds ✓
 تحديث القائمة تلقائياً حسب المنطقة الظاهرة على الخريطة|Update the list automatically for the visible map area

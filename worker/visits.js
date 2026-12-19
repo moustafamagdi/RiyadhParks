@@ -1,7 +1,16 @@
 import base from './visit-base.js';
 const byId=new Map(base.map(p=>[p.id,p]));
 export const VISIT_QUESTIONS=['surface','restrooms','fenced','kids','walking','parking'];
-const period=()=>new Date(Date.now()+10800000).toISOString().slice(0,7);
+const dayMs=86400000,riyadhOffsetMs=10800000;
+function visitDay(now){
+  // Riyadh is UTC+03:00 year-round. ISO day keys keep the existing UNIQUE constraint usable.
+  const start=Math.floor((now+riyadhOffsetMs)/dayMs)*dayMs-riyadhOffsetMs;
+  const day=new Date(start+riyadhOffsetMs).toISOString().slice(0,10);
+  return {day,legacyMonth:day.slice(0,7),start:new Date(start).toISOString(),end:new Date(start+dayMs).toISOString()};
+}
+const answeredToday=async(env,memberId,parkId,{day,legacyMonth,start,end})=>(await env.DB.prepare(
+  'SELECT DISTINCT question FROM visit_answers WHERE member_id=? AND park_id=? AND (period=? OR (period=? AND submitted_at>=? AND submitted_at<?))'
+).bind(memberId,parkId,day,legacyMonth,start,end).all()).results.map(r=>r.question);
 const validAnswer=(q,a)=>q==='surface'?['sand','rubber'].includes(a):['yes','no'].includes(a);
 export async function visitPark(env,id){
   const added=await env.DB.prepare('SELECT data FROM added_parks WHERE id=?').bind(id).first();
@@ -20,8 +29,8 @@ export async function visitRequest(request,env,member,{reply,fail,bodyOf,limited
   const url=new URL(request.url);
   if(url.pathname==='/api/member/visit-questions'&&request.method==='GET'){
     const id=url.searchParams.get('parkId');if(!/^[a-z0-9-]{1,100}$/.test(id||'')||!await visitPark(env,id))return fail('unknown_park',404);
-    const answered=member?(await env.DB.prepare('SELECT question FROM visit_answers WHERE member_id=? AND park_id=? AND period=?').bind(member.id,id,period()).all()).results.map(r=>r.question):[];
-    return reply({ok:true,parkId:id,period:period(),signedIn:!!member,questions:VISIT_QUESTIONS,answered});
+    const today=visitDay(Date.now()),answered=member?await answeredToday(env,member.id,id,today):[];
+    return reply({ok:true,parkId:id,period:today.day,signedIn:!!member,questions:VISIT_QUESTIONS,answered});
   }
   if(url.pathname!=='/api/member/visit-answers'||request.method!=='POST')return fail('not_found',404);
   if(!member)return fail('login_required',401);
@@ -30,15 +39,20 @@ export async function visitRequest(request,env,member,{reply,fail,bodyOf,limited
   if(!body||Object.keys(body).some(k=>!['parkId','answers'].includes(k))||!body.answers||typeof body.answers!=='object'||Array.isArray(body.answers)||!/^[a-z0-9-]{1,100}$/.test(body.parkId||''))return fail('invalid_request');
   for(const [q,a]of Object.entries(body.answers))if(!VISIT_QUESTIONS.includes(q)||!['unsure',...(q==='surface'?['sand','rubber']:['yes','no'])].includes(a))return fail('invalid_request');
   const park=await visitPark(env,body.parkId);if(!park)return fail('unknown_park',404);
-  const month=period(),old=(await env.DB.prepare('SELECT question FROM visit_answers WHERE member_id=? AND park_id=? AND period=?').bind(member.id,body.parkId,month).all()).results.map(r=>r.question);
+  const timestamp=Date.now(),today=visitDay(timestamp),old=await answeredToday(env,member.id,body.parkId,today);
   const answers=Object.entries(body.answers).filter(([q,a])=>validAnswer(q,a)&&!old.includes(q));
   if(!answers.length)return old.length?reply({ok:true,saved:0,alreadyAnswered:old}):fail('no_answers');
   if(!await limited(request,env,hashIp,'visits',10,3600000))return fail('rate_limited',429);
-  const recent=await env.DB.prepare('SELECT COUNT(*) AS n FROM visit_answers WHERE member_id=? AND submitted_at>=?').bind(member.id,new Date(Date.now()-86400000).toISOString()).first();if(recent.n+answers.length>30)return fail('rate_limited',429);
-  const now=new Date().toISOString(),ids=[],statements=[env.DB.prepare("INSERT INTO visit_guard(ok) SELECT CASE WHEN (SELECT COUNT(*) FROM submissions WHERE status='pending')+?<=100 AND (SELECT COUNT(*) FROM visit_answers WHERE member_id=? AND submitted_at>=?)+?<=30 THEN 1 ELSE 0 END").bind(answers.length,member.id,new Date(Date.now()-86400000).toISOString(),answers.length)];
+  const cutoff=new Date(timestamp-dayMs).toISOString();
+  const recent=await env.DB.prepare('SELECT COUNT(*) AS n FROM visit_answers WHERE member_id=? AND submitted_at>=?').bind(member.id,cutoff).first();if(recent.n+answers.length>30)return fail('rate_limited',429);
+  const now=new Date(timestamp).toISOString(),ids=[],statements=[env.DB.prepare("INSERT INTO visit_guard(ok) SELECT CASE WHEN (SELECT COUNT(*) FROM submissions WHERE status='pending')+?<=100 AND (SELECT COUNT(*) FROM visit_answers WHERE member_id=? AND submitted_at>=?)+?<=30 THEN 1 ELSE 0 END").bind(answers.length,member.id,cutoff,answers.length)];
   for(const [question,answer]of answers){
     const id='sub-'+crypto.randomUUID();ids.push(id);
-    statements.push(env.DB.prepare("INSERT INTO submissions(id,type,park_id,payload,status,submitted_at) VALUES(?,'correction',?,?,'pending',?)").bind(id,body.parkId,JSON.stringify({fields:visitFields(park,question,answer),visitQuestion:question,visitAnswer:answer}),now),env.DB.prepare('INSERT INTO member_submissions(submission_id,member_id) VALUES(?,?)').bind(id,member.id),env.DB.prepare('INSERT INTO visit_answers(submission_id,member_id,park_id,question,answer,period,submitted_at) VALUES(?,?,?,?,?,?,?)').bind(id,member.id,body.parkId,question,answer,month,now));
+    // Recheck legacy rows inside the batch. If another writer committed a monthly row
+    // for today since the read, use its key so the UNIQUE constraint rolls back the batch.
+    statements.push(env.DB.prepare("INSERT INTO submissions(id,type,park_id,payload,status,submitted_at) VALUES(?,'correction',?,?,'pending',?)").bind(id,body.parkId,JSON.stringify({fields:visitFields(park,question,answer),visitQuestion:question,visitAnswer:answer}),now),env.DB.prepare('INSERT INTO member_submissions(submission_id,member_id) VALUES(?,?)').bind(id,member.id),env.DB.prepare(`INSERT INTO visit_answers(submission_id,member_id,park_id,question,answer,period,submitted_at)
+      VALUES(?,?,?,?,?,COALESCE((SELECT period FROM visit_answers WHERE member_id=? AND park_id=? AND question=? AND period=? AND submitted_at>=? AND submitted_at<?),?),?)`
+    ).bind(id,member.id,body.parkId,question,answer,member.id,body.parkId,question,today.legacyMonth,today.start,today.end,today.day,now));
   }
   statements.push(env.DB.prepare('DELETE FROM visit_guard'));
   try{await env.DB.batch(statements);}catch(error){if(/UNIQUE constraint failed/i.test(String(error)))return fail('already_answered',409);if(String(error).includes('visit_queue_full'))return fail('queue_full',503);throw error;}

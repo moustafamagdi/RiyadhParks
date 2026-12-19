@@ -201,6 +201,7 @@
 تمت الموافقة ونُشر التغيير في نموذج البيانات|Approved and published
 تم الرفض|Rejected
 تغيّرت البيانات. راجع القائمة المحدّثة قبل اتخاذ القرار.|The data changed. Review the updated list before making a decision.
+اعتُمدت إجابة أحدث لهذا السؤال في الحديقة نفسها. يمكنك رفض الإجابة الأقدم.|A newer answer for this question at this park was approved. You can reject the older answer.
 لم يُحفَظ القرار. حاول مرة أخرى.|The decision was not saved. Try again.
 الوصول مرفوض: هذه الصفحة متاحة لحساب المالك فقط عبر Cloudflare Access.|Access denied: this page is restricted to the owner through Cloudflare Access.
 تعذر تحميل الإحصائيات|Could not load statistics
@@ -456,8 +457,8 @@ Diriyyah Park حديقة الدرعية|Diriyah Park
 هل توجد دورات مياه؟|Are there restrooms?
 هل الحديقة مسوّرة؟|Is the park fenced?
 هل توجد منطقة ألعاب أطفال؟|Is there a children’s playground?
-هل يوجد ممشى مخصّص؟|Is there a dedicated walking path?
-هل توجد مواقف مخصّصة للحديقة؟|Is there dedicated parking for this park?
+هل يوجد ممشى؟|Is there a walking path?
+هل توجد مواقف سيارات للحديقة؟|Is there parking for this park?
 إجابة زيارة|Visit answer
 إجابات زيارات الحدائق|Park visit answers
 آخر 90 يومًا، آخر إجابة لكل حساب وسؤال. تشمل الإجابات المعلقة والمعتمدة، وليست إثبات زيارة. لا تتغير البيانات دون موافقتك.|Last 90 days, latest answer per account and question. Includes pending and approved answers, not proof of a visit. Information changes only after your approval.

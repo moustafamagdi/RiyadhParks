@@ -337,6 +337,13 @@ async function decideSubmission(request, env, id, actor) {
 
   // approve — validate everything BEFORE touching state
   const payload = JSON.parse(rec.payload);
+  const newerVisit = payload.visitQuestion ? {
+    sql: `SELECT 1 FROM visit_answers newer JOIN submissions s ON s.id=newer.submission_id
+      WHERE newer.park_id=? AND newer.question=? AND newer.submitted_at>? AND s.status='approved'
+      AND NOT EXISTS(SELECT 1 FROM history h WHERE h.kind='submission-approve' AND h.ref_id=s.id AND h.reverted=1)`,
+    args: [rec.park_id,payload.visitQuestion,rec.submitted_at],
+  } : null;
+  if (newerVisit && await env.DB.prepare(newerVisit.sql+' LIMIT 1').bind(...newerVisit.args).first()) return bad('visit_answer_superseded');
   if (rec.park_id && !(await parkExists(env, baseIdSet(env), rec.park_id))) return bad('unknown_park');
   let statements, target, beforeJson, afterJson, approvedTarget = null;
   const now = new Date().toISOString();
@@ -389,8 +396,12 @@ async function decideSubmission(request, env, id, actor) {
   const hist = env.DB.prepare(
     "INSERT INTO history (ts, actor, kind, target, summary, ref_id, before_json, after_json) VALUES (?, ?, 'submission-approve', ?, ?, ?, ?, ?)"
   ).bind(now, actor, target, summarize(rec.type, rec.park_id, rec.payload), id, beforeJson, afterJson);
-  const results = await commit(env, rev, [claim, ...statements, hist,...rewardStatements(env,rec,payload,target)]);
-  if (results[0].meta.changes === 0) return { ok: false, error: 'already_decided', status: rec.status };
+  // Recheck in the write transaction before any park, history, or reward side effects.
+  const freshness = newerVisit ? [env.DB.prepare(
+    `INSERT INTO transaction_guard(ok) SELECT CASE WHEN EXISTS(${newerVisit.sql}) THEN 0 ELSE 1 END`
+  ).bind(...newerVisit.args)] : [];
+  const results = await commit(env, rev, [...freshness,claim, ...statements, hist,...rewardStatements(env,rec,payload,target)]);
+  if (results[freshness.length].meta.changes === 0) return { ok: false, error: 'already_decided', status: rec.status };
   return { ok: true, status: 'approved', target };
 }
 

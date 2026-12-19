@@ -3,11 +3,12 @@ import {Miniflare} from 'miniflare';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {build} from '../node_modules/esbuild/lib/main.js';
+import {digest} from '../worker/members.js';
 const root=fileURLToPath(new URL('..',import.meta.url)).slice(0,-1);
 const modules=['app.js','base-ids.js'].map(path=>({type:'ESModule',path:`${root}/worker/${path}`}));
 modules.unshift({type:'ESModule',path:`${root}/worker/local-test-only.js`,contents:`import {createApp} from './app.js'; export default createApp({verifyAdmin:async()=>({email:'owner@example.test'}),verifyVisitor:async()=>true});`});
 const bundled=await build({stdin:{contents:modules[0].contents,resolveDir:`${root}/worker`},bundle:true,write:false,format:'esm',platform:'browser',target:'es2022'});
-const mf=new Miniflare({modules:[{type:'ESModule',path:modules[0].path,contents:bundled.outputFiles[0].text}],modulesRoot:`${root}/worker`,compatibilityDate:'2026-08-06',d1Databases:['DB'],bindings:{COMMUNITY_MODE:'complete', SUBMISSIONS_ENABLED:'true',PRIVACY_NOTICE_URL:'https://site.example/privacy.html',RATE_KEY:'local-fixture-not-a-deployed-secret',SITE_ORIGIN:'https://site.example'}});
+const mf=new Miniflare({modules:[{type:'ESModule',path:modules[0].path,contents:bundled.outputFiles[0].text}],modulesRoot:`${root}/worker`,compatibilityDate:'2026-08-06',d1Databases:['DB'],bindings:{MEMBERS_ENABLED:'true',COMMUNITY_MODE:'complete', SUBMISSIONS_ENABLED:'true',PRIVACY_NOTICE_URL:'https://site.example/privacy.html',RATE_KEY:'local-fixture-not-a-deployed-secret',SITE_ORIGIN:'https://site.example'}});
 try {
 const db=await mf.getD1Database('DB');
 const sql=readFileSync(`${root}/worker/schema.sql`,'utf8').replace(/--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
@@ -47,5 +48,25 @@ assert.equal((await req(ov))[1].visitorRatings[parkId],undefined);
 const version=(await req(ov))[1].version;
 const [e1,e2]=await Promise.all(['7 ريال','10 ريال'].map(feeText=>req('/api/admin/parks/'+parkId,'PUT',{fields:{feeText},version})));
 assert.equal([e1,e2].filter(e=>e[1].ok).length,1); assert.equal([e1,e2].filter(e=>e[1].error==='stale_change').length,1);
-console.log('Local Workers + D1: concurrent approval, rollback, edits and audit/public state passed.');
+// Use the migrated D1 through the actual visit routes, including its transactional batch.
+const visitNow=Date.now(),day=new Date(visitNow+10800000).toISOString().slice(0,10),token='v'.repeat(43);
+const visitTime=new Date(visitNow).toISOString();
+await db.batch([
+ db.prepare("INSERT INTO members(id,alias,created_at) VALUES('daily-visit','Daily tester',?)").bind(visitNow),
+ db.prepare("INSERT INTO member_sessions VALUES(?,'daily-visit',?,?)").bind(await digest(token),visitNow,visitNow+3600000),
+ db.prepare("INSERT INTO submissions(id,type,park_id,payload,status,submitted_at) VALUES('monthly-visit','correction',?,'{}','pending',?)").bind(parkId,visitTime),
+ db.prepare("INSERT INTO visit_answers VALUES('monthly-visit','daily-visit',?,'fenced','yes',?,?)").bind(parkId,day.slice(0,7),visitTime)
+]);
+const visitCall=async(answers)=>{
+ const headers={Cookie:'__Host-rp_session='+token,Origin:'https://site.example','Content-Type':'application/json','CF-Connecting-IP':'192.0.2.82'};
+ const res=await mf.dispatchFetch(origin+(answers?'/api/member/visit-answers':'/api/member/visit-questions?parkId='+parkId),answers?{method:'POST',headers,body:JSON.stringify({parkId,answers})}:{headers});
+ return [res.status,await res.json()];
+};
+assert.deepEqual((await visitCall())[1].answered,['fenced']);
+assert.deepEqual(await visitCall({fenced:'no'}),[200,{ok:true,saved:0,alreadyAnswered:['fenced']}]);
+const parallel=await Promise.all([visitCall({parking:'yes'}),visitCall({parking:'no'})]);
+assert.equal(parallel.filter(([status])=>status===202).length,1);
+assert.ok(parallel.every(([status])=>[200,202,409].includes(status)));
+assert.deepEqual((await db.prepare("SELECT period FROM visit_answers WHERE member_id='daily-visit' ORDER BY period").all()).results.map(r=>r.period),[day.slice(0,7),day]);
+console.log('Local Workers + D1: concurrent approval, rollback, edits, audit/public state, and legacy + concurrent daily visit deduplication passed.');
 } finally {await mf.dispose();}

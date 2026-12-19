@@ -124,3 +124,34 @@ html[data-theme=dark] .rp-header-actions>#rpInstall{background:#153b35;color:#a7
 
 .rp-google-play{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 10px;margin-top:4px;border:1px solid #047857;border-radius:10px;background:#ecfdf5;color:#065f46;font:700 12px/1.4 system-ui;text-decoration:none;white-space:nowrap}.rp-google-play[hidden]{display:none!important}.rp-google-play:hover{background:#d1fae5}.rp-google-play:focus-visible{outline:3px solid #059669;outline-offset:3px}html[data-theme=dark] .rp-google-play{background:#153b35;color:#a7f3d0;border-color:#6eaa94}html[data-theme=dark] .rp-google-play:hover{background:#205046}
 
+
+/* Keep Explore controls on two rows, without shrinking tap targets. */
+.rp-quick-row{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.rp-park-tags:empty{display:none}
+@media(max-width:639px){
+ .rp-site-header{padding:6px 12px;gap:6px}
+ .rp-site-header .rp-header-actions,.rp-site-header .rp-header-actions.rp-can-install{grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:5px!important}
+ .rp-header-actions.rp-can-install>.rp-location-controls{grid-column:2;grid-row:1}
+ .rp-header-actions>#rpInstall{grid-column:1/-1}
+ .rp-site-header .rp-header-actions>#locateBtn{gap:4px;padding:4px 7px;line-height:1.2}
+ .rp-location-controls{gap:4px}
+ .rp-location-controls select{height:44px;padding-block:0;padding-inline:6px;text-overflow:ellipsis}
+ .rp-location-controls>#pickOnMapBtn{min-height:44px;min-width:44px;padding:0}
+ .rp-view-switcher{padding:2px 12px}
+ .rp-view-switcher>div{padding:2px}
+ .rp-view-switcher .mobile-view-btn{min-height:44px}
+ #rpSearchControls{padding:6px 12px}
+ #rpSearchControls>:not([hidden])~:not([hidden]){margin-block:4px 0}
+ .rp-quick-filters{flex:1;min-width:0;flex-wrap:nowrap;gap:4px}
+ .rp-quick-filters button{flex:1;min-width:0;padding:4px 3px;line-height:1.25;overflow-wrap:anywhere}
+ #resetFiltersQuickBtn{flex:none;justify-content:center;min-width:44px;padding-inline:4px;white-space:nowrap}
+ .rp-results-bar{padding:5px 12px}
+ #locationStatusText[data-located=false]{display:none}
+ #locationStatusText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #parksList{padding:7px 12px}
+ #parksList .rp-park-card{padding:9px}
+ #parksList .rp-park-card+.rp-park-card{margin-block-start:7px}
+ .rp-park-heading{align-items:center}
+ .rp-park-facts,.rp-park-tags,.rp-park-actions{margin-block-start:5px}
+ .rp-park-actions{padding-block-start:4px;gap:4px}
+}

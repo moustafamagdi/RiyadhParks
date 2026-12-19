@@ -130,9 +130,7 @@ html[data-theme=dark] .rp-header-actions>#rpInstall{background:#153b35;color:#a7
 .rp-park-tags:empty{display:none}
 @media(max-width:639px){
  .rp-site-header{padding:6px 12px;gap:6px}
- .rp-site-header .rp-header-actions,.rp-site-header .rp-header-actions.rp-can-install{grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:5px!important}
- .rp-header-actions.rp-can-install>.rp-location-controls{grid-column:2;grid-row:1}
- .rp-header-actions>#rpInstall{grid-column:1/-1}
+ .rp-site-header .rp-header-actions:not(.rp-can-install){grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:5px!important}
  .rp-site-header .rp-header-actions>#locateBtn{gap:4px;padding:4px 7px;line-height:1.2}
  .rp-location-controls{gap:4px}
  .rp-location-controls select{height:44px;padding-block:0;padding-inline:6px;text-overflow:ellipsis}

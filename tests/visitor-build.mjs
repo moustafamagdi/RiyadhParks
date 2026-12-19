@@ -73,16 +73,20 @@ try {
     assert.equal(await page.locator('#parksList article').count(),1);
     assert.equal(await page.locator('#parksList .park-detail-link').getAttribute('href'),'/parks/amana-375/');
   }
-  await page.locator('#searchInput').fill('Fairouz');await page.getByRole('heading',{name:'حديقة الفيروز',exact:true}).waitFor();
-  const firstTile=page.waitForRequest(r=>r.url().includes('arcgisonline.com'));
-  await page.locator('#parksList .park-map-btn').first().click();await page.locator('.leaflet-popup-content').waitFor();await firstTile;assert.ok(tiles.length>0);
-  await tool(page,'languageToggle');await page.getByRole('heading',{name:'Riyadh Parks Guide',exact:true}).waitFor();
+  await tool(page,'languageToggle');
+  await page.getByRole('heading',{name:'Riyadh Parks Guide',exact:true}).waitFor();
   for(const name of ['Al Ghaf Park','Al Quds 3']) {
     await page.locator('#searchInput').fill(name);
     await page.getByRole('heading',{name:'Al Ghaf Park',exact:true}).waitFor();
     assert.equal(await page.locator('#parksList article').count(),1);
     assert.equal(await page.locator('#parksList .park-detail-link').getAttribute('href'),'/en/parks/amana-375/');
   }
+  await tool(page,'languageToggle');
+  await page.getByRole('heading',{name:'دليل حدائق الرياض',exact:true}).waitFor();
+  await page.locator('#searchInput').fill('Fairouz');await page.getByRole('heading',{name:'حديقة الفيروز',exact:true}).waitFor();
+  const firstTile=page.waitForRequest(r=>r.url().includes('arcgisonline.com'));
+  await page.locator('#parksList .park-map-btn').first().click();await page.locator('.leaflet-popup-content').waitFor();await firstTile;assert.ok(tiles.length>0);
+  await tool(page,'languageToggle');await page.getByRole('heading',{name:'Riyadh Parks Guide',exact:true}).waitFor();
   await page.locator('#searchInput').fill('Fairouz');
   await tool(page,'themeToggle');assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await checkHeader();await page.locator('#presetLocationSelect').selectOption({index:1});await page.locator('[data-mobile-view=list]').click();await page.locator('#nearestBanner').waitFor();

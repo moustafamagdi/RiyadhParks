@@ -75,6 +75,19 @@ html[data-theme=dark] :is(.rp-primary-nav,.rp-header-dock button){background:#17
 }
 
 /* Exploration uses identical controls in list and map modes. */
+.rp-search-field #searchInput{min-height:44px;padding-inline:36px 46px}
+.rp-search-field #searchInput::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.rp-search-icon{inset-inline-start:12px}
+#clearSearchBtn{position:absolute;inset-inline-end:1px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border-radius:10px;color:#475569;font:24px/1 system-ui;cursor:pointer}
+#clearSearchBtn:hover,#clearSearchBtn:focus-visible{background:#e2e8f0;color:#0f172a}
+#resetFiltersQuickBtn{display:flex;align-items:center;min-height:44px;margin-inline-start:auto;padding-inline:10px;border-radius:8px;color:#065f46;font:600 12px system-ui;cursor:pointer}
+#resetFiltersQuickBtn:hover,#resetFiltersQuickBtn:focus-visible{background:#d1fae5}
+:is(#clearSearchBtn,#resetFiltersQuickBtn):focus-visible{outline:2px solid #047857;outline-offset:-2px}
+html[data-theme=dark] #clearSearchBtn{color:#c7d7e7}
+html[data-theme=dark] #resetFiltersQuickBtn{color:#a7f3d0}
+html[data-theme=dark] :is(#clearSearchBtn,#resetFiltersQuickBtn):is(:hover,:focus-visible){background:#25403d;color:#ecfdf5}
+html[data-theme=dark] :is(#clearSearchBtn,#resetFiltersQuickBtn):focus-visible{outline-color:#a7f3d0}
+
 .rp-quick-filters{display:flex;gap:8px;flex-wrap:wrap}.rp-quick-filters button{min-height:44px;padding:8px 12px;border:1px solid #94a3b8;border-radius:24px;background:#fff;color:#334155;font:600 12px system-ui;cursor:pointer}.rp-quick-filters button[aria-pressed=true]{background:#047857;color:#fff;border-color:#047857}
 .rp-park-card :is(.park-map-btn,.park-detail-link,.park-dir-link){min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:6px;font-size:12px}.rp-park-card .park-dir-link{background:#047857;color:#fff!important;border-radius:10px;padding:8px 12px}.rp-park-card .rp-favorite-button{width:44px;height:44px}
 html[data-theme=dark] .rp-quick-filters button{background:#172235;color:#c7e7dd;border-color:#52617a}html[data-theme=dark] .rp-quick-filters button[aria-pressed=true]{background:#047857;color:#fff}

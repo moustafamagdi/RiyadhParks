@@ -93,7 +93,7 @@ try{
   const p=await browser.newPage({viewport:{width,height:780}});
   await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());
   await p.addInitScript(()=>{
-    if(localStorage.getItem('rp-favorites-v1')===null)localStorage.setItem('rp-favorites-v1',JSON.stringify([{id:'amana-375',name:'حديقة الغاف',nameEn:'Al Ghaf Park'},{id:'al-fairouz-awali',name:'حديقة الفيروز',nameEn:'Al Fairouz Park'},{id:'osm-test-park',name:'حديقة اختبار',nameEn:'Test OSM Park'}]));
+    if(localStorage.getItem('rp-favorites-v1')===null)localStorage.setItem('rp-favorites-v1',JSON.stringify([{id:'amana-375',name:'حديقة القدس 3',nameEn:'Al Quds 3',district:'حي قديم',districtEn:'Old district'},{id:'al-fairouz-awali',name:'حديقة الفيروز',nameEn:'Al Fairouz Park'},{id:'osm-test-park',name:'حديقة اختبار',nameEn:'Test OSM Park'}]));
   });
   await p.goto(origin+'/?lang='+lang);
   if(lang==='en')await tool(p,'themeToggle');
@@ -102,6 +102,11 @@ try{
   await p.locator('#rpFavorites').click();
   const dialog=p.getByRole('dialog'),card=dialog.locator('.rp-app-favorite').filter({has:p.getByRole('heading',{name:title,exact:true})});
   assert.equal(await dialog.locator('.rp-app-favorite-map').count(),3);
+  const original=await p.evaluate(()=>localStorage.getItem('rp-favorites-v1'));
+  const district=lang==='en'?'Al Quds':'حي القدس';
+  assert.equal(await card.locator('p').innerText().then(s=>s.includes(district)),true,'A legacy saved card uses the current catalog district');
+  await dialog.getByRole('heading',{name:lang==='en'?'Test OSM Park':'حديقة اختبار',exact:true}).waitFor();
+
   assert.equal(await dialog.locator('.rp-app-favorite-detail').count(),2,'A saved OSM result without a published page is not a link');
   const canonical=(lang==='en'?'/en':'')+'/parks/amana-375/';
   const detail=card.getByRole('link',{name:title,exact:true});
@@ -116,6 +121,8 @@ try{
   await anotherCard.click({position:{x:8,y:8}});
   await p.waitForURL(u=>u.pathname===anotherCanonical);
   await p.locator('#rpFavorites').click();
+  assert.equal(await card.locator('p').innerText().then(s=>s.includes(district)),true,'An unrelated static detail page resolves the current label by stable ID');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('rp-favorites-v1')),original,'Rendering newer labels never overwrites the saved fallback');
   const map=card.getByRole('link',{name:mapText+' — '+title,exact:true}),remove=card.getByRole('button',{name:removeText+' — '+title,exact:true});
   assert.equal(await map.innerText(),mapText);
   assert.equal(await map.getAttribute('href'),'/?park=amana-375&lang='+lang);

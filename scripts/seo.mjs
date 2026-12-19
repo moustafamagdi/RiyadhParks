@@ -73,5 +73,9 @@ export async function buildSeo({root,out,api,overlay={},pwa={head:"",toolbar:""}
   await writeFile(resolve(out,'robots.txt'),`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${ORIGIN}/sitemap.xml\n`);
   await writeFile(resolve(out,'404.html'),`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الصفحة غير موجودة | دليل حدائق الرياض</title><link rel="stylesheet" href="/seo.css"></head><body><main><h1>الصفحة غير موجودة / Page not found</h1><p><a href="/parks/">دليل الحدائق / Park directory</a></p><a href="/">الخريطة / Map</a></main></body></html>`);
   console.log(`SEO: ${parks.length} parks, ${urls.length} Arabic/English directory and detail pages; overlay revision ${overlay.version??'base'}.`);
-  return {parks,urls};
+  const labels=parks.map(p=>[p.id,{
+    name:display(p,false,'name'),nameEn:display(p,true,'name'),
+    district:display(p,false,'district'),districtEn:display(p,true,'district')
+  }]);
+  return {parks,urls,labels};
 }

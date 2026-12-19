@@ -72,7 +72,9 @@ try{
   // Measure the current visible heart rather than a node from the previous popup.
   await favorite.waitFor({state:'visible',timeout:5000});
   const box=await favorite.boundingBox({timeout:5000});
-  assert.ok(box&&box.width>=44&&box.height>=44,`The ${lang} map favorite must be visible with a 44 px touch target (${JSON.stringify(box)})`);
+  // Leaflet transforms can introduce subpixel DOMRect rounding (for example, 43.99997).
+  const minTouchTarget=44-1/1024;
+  assert.ok(box&&box.width>=minTouchTarget&&box.height>=minTouchTarget,`The ${lang} map favorite must be visible with a 44 px touch target (${JSON.stringify(box)})`);
   assert.equal(await popup.locator('.rp-popup-directions').isVisible(),true);
   assert.equal(await popup.locator('.rp-popup-correction').isVisible(),true);
   assert.equal(await popup.locator('.rp-popup-review').isVisible(),true);

@@ -16,7 +16,8 @@
   const validId=id=>typeof id==='string'&&/^[a-z0-9-]{1,100}$/.test(id);
   const stored=()=>{try{const a=JSON.parse(localStorage.getItem('rp-favorites-v1')||'[]');return Array.isArray(a)?a.filter(p=>p&&validId(p.id)&&typeof p.name==='string').slice(0,200):[];}catch{return [];}};
   let favorites=stored(),member=null,dialog,content,opener,currentView,promptEvent,registration,refreshRequested=false;
-  const parkById=id=>window.RPParks?.get().find(p=>p.id===id)||window.RP_PAGE_PARK?.id===id&&window.RP_PAGE_PARK||favorites.find(p=>p.id===id);
+  const currentPark=id=>window.RPParks?.get().find(p=>p.id===id)||(window.RP_PAGE_PARK?.id===id?window.RP_PAGE_PARK:null);
+  const parkById=id=>currentPark(id)||favorites.find(p=>p.id===id);
   const parkName=p=>english()?(p.nameEn||window.RPUI?.english(p.name)||p.name):p.name;
   function notify(text){if(dialog?.open){let live=dialog.querySelector('#rpAppInlineNotice');if(!live){live=el('p',undefined,'rp-app-inline-notice');live.id='rpAppInlineNotice';live.setAttribute('role','alert');content.prepend(live);}live.textContent=text;return;}if(typeof window.showToast==='function')window.showToast(text);else{let live=document.getElementById('rpAppNotice');if(!live){live=el('p',undefined,'rp-app-notice');live.id='rpAppNotice';live.setAttribute('role','status');document.body.append(live);}live.textContent=text;setTimeout(()=>live.remove(),6000);}}
   function refreshHearts(){for(const b of document.querySelectorAll('[data-rp-favorite]')){const saved=favorites.some(p=>p.id===b.dataset.rpFavorite),p=parkById(b.dataset.rpFavorite);b.textContent=saved?'♥':'♡';b.setAttribute('aria-pressed',String(saved));b.setAttribute('aria-label',(saved?t('remove'):t('save'))+(p?' — '+parkName(p):''));}}
@@ -26,15 +27,17 @@
   function renderFavorites(){
     const c=shell(t('favorites'),'favorites'),en=english();
     c.append(el('p',t('local'),'rp-app-muted'));if(!favorites.length){c.append(el('p',t('empty')));return;}
-    for(const p of favorites){
-      const row=el('article',undefined,'rp-app-favorite'),name=parkName(p),heading=el('h3');
-      if(window.RP_SEO_IDS?.has(p.id)||window.RP_PAGE_PARK?.id===p.id){
-        const detail=el('a',name,'rp-app-favorite-detail');detail.href=(en?'/en':'')+'/parks/'+encodeURIComponent(p.id)+'/';heading.append(detail);
+    for(const saved of favorites){
+      // Resolve labels without changing the saved offline snapshot or link identity.
+      const p=currentPark(saved.id)||window.RP_SEO_LABELS?.get(saved.id)||saved;
+      const id=saved.id,row=el('article',undefined,'rp-app-favorite'),name=parkName(p),heading=el('h3');
+      if(window.RP_SEO_IDS?.has(id)||window.RP_PAGE_PARK?.id===id){
+        const detail=el('a',name,'rp-app-favorite-detail');detail.href=(en?'/en':'')+'/parks/'+encodeURIComponent(id)+'/';heading.append(detail);
       }else heading.textContent=name;
       const district=en?(p.districtEn||window.RPUI?.english(p.district)||p.district):p.district;
       const actions=el('div',undefined,'rp-app-favorite-actions'),map=el('a',t('map'),'rp-app-favorite-map');
-      map.href='/?park='+encodeURIComponent(p.id)+'&lang='+(en?'en':'ar');map.setAttribute('aria-label',t('map')+' — '+name);
-      const remove=button(t('remove'),()=>toggleFavorite(p.id),'rp-app-secondary');remove.setAttribute('aria-label',t('remove')+' — '+name);
+      map.href='/?park='+encodeURIComponent(id)+'&lang='+(en?'en':'ar');map.setAttribute('aria-label',t('map')+' — '+name);
+      const remove=button(t('remove'),()=>toggleFavorite(id),'rp-app-secondary');remove.setAttribute('aria-label',t('remove')+' — '+name);
       actions.append(map,remove);row.append(heading,el('p',district,'rp-app-muted'),actions);c.append(row);
     }
   }

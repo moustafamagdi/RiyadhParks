@@ -48,13 +48,13 @@ if(process.env.RP_SEO_OVERLAY==='true') {
   if(!response.ok)throw Error('Cannot publish stale SEO catalogue: public overlay HTTP '+response.status);
   overlay=await response.json();if(overlay.ok!==true||!overlay.overrides||!Array.isArray(overlay.addedParks))throw Error('Invalid public SEO overlay.');
 }
-const {parks:seoParks}=await buildSeo({root,out,api,overlay,pwa});
+const {parks:seoParks,labels}=await buildSeo({root,out,api,overlay,pwa});
 const listMarker=/(<div id="parksList"[^>]*>)<\/div>/;
 if(!listMarker.test(html))throw Error('Expected the homepage catalogue container.');
 html=html.replace(listMarker,(_,open)=>open+homepageCards(seoParks)+'</div>');
 html=html.replace(/(<span id="headerCountBadge"[^>]*>)[^<]*/,`$1${seoParks.length} من ${seoParks.length} حديقة`);
 html=html.replace(/(<span id="resultsSummary"[^>]*>)[^<]*/,`$1عرض ${seoParks.length} حديقة مطابقة`);
-await writeFile(resolve(out,'park-page-ids.js'),`window.RP_SEO_IDS=new Set(${js(seoParks.map(p=>p.id))});`);
+await writeFile(resolve(out,'park-page-ids.js'),`window.RP_SEO_LABELS=new Map(${js(labels)});window.RP_SEO_IDS=new Set(window.RP_SEO_LABELS.keys());`);
 await writeFile(resolve(out,'index.html'),html);
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n');
 await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+'/sw.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n  Cache-Control: no-cache\n/offline.html\n  X-Robots-Tag: noindex\n');

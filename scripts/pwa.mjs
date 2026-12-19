@@ -16,7 +16,7 @@ export async function preparePwa({root,out,key,members}) {
   return {head,toolbar};
 }
 
-export const PUBLIC_ASSETS=['/app.js','/app.css','/social.js','/navigation.js','/ui.js','/ui.css','/locale-en.js','/maps.js','/community.js','/analytics.js','/seo.js','/seo.css'];
+export const PUBLIC_ASSETS=['/app.js','/app.css','/social.js','/navigation.js','/ui.js','/ui.css','/locale-en.js','/maps.js','/community.js','/analytics.js','/seo.js','/seo.css','/park-facts.js'];
 // A new HTML document must never combine old HTTP-cached code with new markup.
 // Content revisions also work while an older service worker awaits activation.
 export async function revisionPublicAssets(out){

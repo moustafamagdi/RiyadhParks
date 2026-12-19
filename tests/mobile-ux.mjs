@@ -7,19 +7,30 @@ execFileSync(process.execPath,['scripts/build.mjs','--preview'],{cwd:new URL('..
 const demo=await startProject(0,{members:true,built:true}),origin=demo.url.replace('127.0.0.1','localhost');
 const browser=await chromium.launch({executablePath:process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
 try{
- for(const width of [360,390])for(const lang of ['ar','en']){
+ for(const width of [320,360,390])for(const lang of ['ar','en']){
   const context=await browser.newContext({viewport:{width,height:844}}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());
   await p.goto(origin+'/?lang='+lang);await p.locator('.rp-primary-nav').waitFor();await p.locator('#parksList article').first().waitFor();
   assert.equal(await p.locator('.rp-primary-nav > *').count(),4);
-  assert.ok(await p.locator('header').evaluate(e=>e.getBoundingClientRect().height)<220);
-  assert.ok(await p.locator('#parksList article').first().evaluate(e=>e.getBoundingClientRect().bottom)<844);
+  const compact=await p.evaluate(()=>{
+    const box=s=>document.querySelector(s).getBoundingClientRect();
+    const header=box('header'),card=box('#parksList article'),dock=box('.rp-primary-nav');
+    const locate=box('#locateBtn'),preset=box('#presetLocationSelect'),pin=box('#pickOnMapBtn');
+    const quick=box('[data-quick-feature=kids]'),reset=box('#resetFiltersQuickBtn');
+    return {header:header.height,cardTop:card.top,cardBottom:card.bottom,dock:dock.top,locationRow:Math.abs(locate.y-preset.y)<3&&Math.abs(locate.y-pin.y)<3,quickRow:Math.abs(quick.y-reset.y)<3,minTap:Math.min(locate.height,preset.height,pin.height,pin.width,quick.height,reset.height)};
+  });
+  console.log('Compact Explore:',width,lang,JSON.stringify(compact));
+  assert.ok(compact.header<=135&&compact.cardTop<=325,'Explore should reach the first result without wasting screen space');
+  assert.ok(compact.cardBottom<compact.dock,'The entire first card fits above the bottom navigation');
+  assert.ok(compact.locationRow&&compact.quickRow&&compact.minTap>=44,'Location and quick filters share rows without shrinking touch targets');
+  assert.equal(await p.locator('#locationStatusText').isVisible(),false);
   assert.equal(await p.locator('#parksList [data-rp-visit]').count(),0,'Visit questions belong in details, not every result');
   await p.locator('[data-mobile-view=map]').click();assert.equal(await p.locator('#searchInput').isVisible(),true);
   const search=p.locator('#searchInput'),clear=p.locator('#clearSearchBtn'),reset=p.locator('#resetFiltersQuickBtn'),kids=p.locator('[data-quick-feature=kids]'),filters=p.locator('#toggleFiltersBtn');
   assert.equal(await clear.isVisible(),false);
   assert.equal(await reset.isVisible(),true);assert.equal(await filters.getAttribute('aria-expanded'),'false');
-  assert.equal(await reset.innerText(),lang==='en'?'Reset filters':'إعادة ضبط الفلاتر');
+  assert.equal(await reset.getAttribute('aria-label'),lang==='en'?'Reset filters':'إعادة ضبط الفلاتر');
+  assert.equal(await reset.innerText(),lang==='en'?'Reset':'إعادة ضبط');
   await search.fill('المعيزلية');await kids.click();assert.equal(await kids.getAttribute('aria-pressed'),'true');
   assert.equal(await clear.isVisible(),true);
   assert.equal(await clear.getAttribute('aria-label'),lang==='en'?'Clear search':'مسح البحث');
@@ -56,5 +67,5 @@ try{
  await dialog.getByRole('button',{name:'رجوع',exact:true}).click();assert.equal(await dialog.locator('.leaflet-marker-icon').count(),1);await dialog.getByRole('button',{name:'التالي',exact:true}).click();
  await dialog.getByRole('button',{name:'إرسال الحديقة للمراجعة',exact:true}).waitFor();assert.equal((await demo.db.prepare('SELECT COUNT(*) AS n FROM submissions').first()).n,0,'Review navigation must not submit a contribution');
  await dialog.getByRole('button',{name:'إرسال الحديقة للمراجعة',exact:true}).click();await dialog.getByText('وصلت مشاركتك للمراجعة.',{exact:true}).waitFor();await dialog.getByRole('button',{name:'تقييم حديقة',exact:true}).click();await dialog.getByRole('button',{name:'إضافة حديقة',exact:true}).click();assert.equal(await dialog.getByRole('textbox',{name:'اسم الحديقة',exact:true}).inputValue(),'','A completed form must not replace the next proposal with a hidden draft');
- console.log('Mobile UX: Arabic/English 360/390 layouts, compact header, map search and quick-filter sync, saved browsing state, browser Back, dark navigation contrast, explicit searchable park selection and three-step proposal draft/pin preservation passed.');
+ console.log('Mobile UX: Arabic/English 320/360/390 layouts, compact header, map search and quick-filter sync, saved browsing state, browser Back, dark navigation contrast, explicit searchable park selection and three-step proposal draft/pin preservation passed.');
 }finally{await browser.close();await demo.close();}

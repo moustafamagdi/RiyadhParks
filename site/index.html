@@ -169,7 +169,7 @@
   </div>
 
   <!-- Mobile View Switcher -->
-  <div class="lg:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+  <div class="rp-view-switcher lg:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
     <div class="inline-flex rounded-xl bg-slate-100 p-1 w-full">
       <button type="button" data-mobile-view="split" hidden class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600" aria-pressed="false">كلاهما</button>
       <button type="button" data-mobile-view="map" class="mobile-view-btn flex-1 text-xs font-semibold py-1.5 rounded-lg text-slate-600" aria-pressed="false">الخريطة</button>
@@ -185,7 +185,7 @@
 
       <!-- Search & Quick Filters -->
       <div id="rpSearchControls" class="p-3.5 border-b border-slate-200 space-y-3 bg-slate-50/70">
-        <div class="flex gap-2">
+        <div class="rp-search-row flex gap-2">
           <div class="rp-search-field relative min-w-0 flex-1">
             <i data-lucide="search" class="rp-search-icon w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
             <input id="searchInput" type="search" aria-label="ابحث باسم الحديقة أو الحي" placeholder="ابحث باسم الحديقة أو الحي..." class="w-full bg-white border border-slate-200 rounded-xl py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" />
@@ -198,7 +198,6 @@
           </button>
         </div>
 
-        <button id="resetFiltersQuickBtn" type="button">إعادة ضبط الفلاتر</button>
 
         <!-- Collapsible Filters Body -->
         <div id="filtersBody" class="space-y-3 pt-1">
@@ -249,7 +248,10 @@
             <div id="featureChips" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
-        <div id="rpQuickFilters" class="rp-quick-filters" role="group" aria-label="اختيارات سريعة"></div>
+        <div class="rp-quick-row">
+          <div id="rpQuickFilters" class="rp-quick-filters" role="group" aria-label="اختيارات سريعة"></div>
+          <button id="resetFiltersQuickBtn" type="button" aria-label="إعادة ضبط الفلاتر" title="إعادة ضبط الفلاتر">إعادة ضبط</button>
+        </div>
       </div>
 
       <!-- Nearest Park Banner -->
@@ -272,12 +274,12 @@
       </div>
 
       <!-- Results Count Bar -->
-      <div class="px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-slate-500 border-b border-slate-100">
+      <div class="rp-results-bar px-3.5 py-2 flex items-center justify-between gap-2 text-xs text-slate-500 border-b border-slate-100">
         <div class="flex items-center gap-2 min-w-0">
           <span id="resultsSummary" class="font-medium text-slate-700 truncate">عرض 783 حديقة</span>
           <button id="boundsToggleBtn" type="button" aria-pressed="true" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer shrink-0" title="تحديث القائمة تلقائياً حسب المنطقة الظاهرة على الخريطة">نطاق الخريطة ✓</button>
         </div>
-        <span id="locationStatusText" class="text-[11px] text-slate-400 truncate">حدد موقعك لحساب المسافات</span>
+        <span id="locationStatusText" data-located="false" class="text-[11px] text-slate-400 truncate">حدد موقعك لحساب المسافات</span>
       </div>
 
       <!-- Parks List -->
@@ -704,30 +706,31 @@
         }).join('');
 
         card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
+          <div class="rp-park-heading flex items-start gap-2">
+            <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <h2 class="text-sm font-bold text-slate-900">${rpEscape(park.name)}</h2><button type="button" class="rp-favorite-button" data-rp-favorite="${rpEscape(park.id)}" aria-label="حفظ الحديقة في المفضلة" aria-pressed="false">♡</button>
+                <h2 class="text-sm font-bold text-slate-900">${rpEscape(park.name)}</h2>
                 ${isNearest ? '<span class="text-[10px] font-bold bg-amber-700 text-white px-1.5 py-0.5 rounded-full">الأقرب</span>' : ''}
               </div>
               <p class="text-xs text-slate-500 mt-0.5">${rpEscape(park.district)} • ${rpEscape(park.region)}</p>
             </div>
-            <div class="text-left shrink-0">
+            <div class="shrink-0 text-end">
               ${park.rating ? `<div class="rp-park-rating text-xs font-bold text-amber-700" title="تقييم من البيانات الأساسية، وليس تقييمات زوار الدليل">★ ${rpEscape(park.rating)}</div>` : ''}
               ${park.distance !== null ? `<div class="text-[11px] font-bold text-blue-600 mt-0.5">${park.distance.toFixed(1)} كم</div>` : ''}
             </div>
+            <button type="button" class="rp-favorite-button" data-rp-favorite="${rpEscape(park.id)}" aria-label="حفظ الحديقة في المفضلة" aria-pressed="false">♡</button>
           </div>
 
 
 
-          <div class="flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px]">
+          <div class="rp-park-facts flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px]">
             <span class="px-2 py-0.5 rounded-full font-semibold ${park.isFree ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${rpEscape(park.feeText)}</span>
             <span class="text-slate-500">${park.hours24 ? 'مسجلة 24 ساعة؛ تحقق قبل الزيارة' : rpEscape(park.hoursText)}</span>
           </div>
 
-          <div class="flex flex-wrap gap-1 mt-2.5">${featureBadges}</div>
+          <div class="rp-park-tags flex flex-wrap gap-1 mt-2.5">${featureBadges}</div>
 
-          <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
+          <div class="rp-park-actions flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
             <button type="button" class="park-map-btn text-[11px] font-semibold text-emerald-700 py-1">عرض على الخريطة</button>
             ${window.RP_SEO_IDS?.has(park.id)?`<a aria-label="${rpEscape((window.RPUI?.language==='en'?'Park details: ':'تفاصيل الحديقة: ')+park.name)}" class="park-detail-link text-[11px] font-semibold text-emerald-700 py-1" href="${window.RPUI?.language==='en'?'/en':''}/parks/${encodeURIComponent(park.id)}/">${window.RPUI?.language==='en'?'Park details':'تفاصيل الحديقة'}</a>`:''}
             <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" aria-label="${rpEscape((window.RPUI?.language==='en'?'Directions to ':'الاتجاهات إلى ')+park.name)}" target="_blank" rel="noopener noreferrer" class="park-dir-link inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700">
@@ -787,6 +790,7 @@
 
       const locText = document.getElementById('locationStatusText');
       const banner = document.getElementById('nearestBanner');
+      locText.dataset.located=String(!!state.userLocation);
       if (state.userLocation) {
         locText.textContent = `الموقع: ${state.userLocation.label}`;
         locText.className = 'text-[11px] font-semibold text-blue-600';
@@ -1207,7 +1211,6 @@
 
     const quickFilters=document.getElementById('rpQuickFilters');
     for(const key of ['kids','walking','restrooms']){const b=document.createElement('button');b.type='button';b.dataset.quickFeature=key;b.textContent=FEATURE_MAP[key].label;b.addEventListener('click',()=>{if(state.selectedFeatures.has(key))state.selectedFeatures.delete(key);else state.selectedFeatures.add(key);renderAll();});quickFilters.append(b);}
-    document.getElementById('rpSearchControls').append(quickFilters);
     const syncQuick=()=>quickFilters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(state.selectedFeatures.has(b.dataset.quickFeature))));window.addEventListener('rpparksrendered',syncQuick);
     let remembered;try{remembered=JSON.parse(sessionStorage.getItem('rp-explore-v1')||'null');}catch{}
     if(remembered&&!new URLSearchParams(location.search).has('park')){

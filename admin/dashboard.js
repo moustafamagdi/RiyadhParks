@@ -132,7 +132,7 @@ function renderSubmission(sub) {
   const card = el('article', 'bg-white border border-slate-200 rounded-xl p-4 space-y-3');
   const head = el('div', 'flex flex-wrap items-center justify-between gap-2');
   const titleWrap = el('div', 'flex items-center gap-2 flex-wrap');
-  const typeLabel = sub.visit?'إجابة زيارة':sub.type === 'correction' ? 'تصحيح بيانات' : sub.type === 'new_park' ? 'حديقة جديدة' : 'تقييم زائر';
+  const typeLabel = sub.visit?'إجابة زيارة':sub.type === 'correction' ? (sub.fields?.name?'اقتراح اسم الحديقة':'تصحيح بيانات') : sub.type === 'new_park' ? 'حديقة جديدة' : 'تقييم زائر';
   const typeColor = sub.type === 'correction' ? 'blue' : sub.type === 'new_park' ? 'indigo' : 'rose';
   titleWrap.appendChild(el('span', `text-[11px] font-bold px-2 py-0.5 rounded-full bg-${typeColor}-50 text-${typeColor}-700 border border-${typeColor}-200`, typeLabel));
   const park = sub.parkId ? effectivePark(sub.parkId) : null;
@@ -208,7 +208,7 @@ function setupEditor() {
     const q = input.value.trim();
     results.textContent = '';
     if (q.length < 2) return;
-    const matches = [...baseParks.map(p=>effectivePark(p.id)),...overlay.addedParks].filter(p => [p.name,p.nameEn,p.district,p.districtEn,window.RPUI?.english(p.name),window.RPUI?.english(p.district)].some(v=>String(v||'').toLowerCase().includes(q.toLowerCase()))).slice(0, 20);
+    const matches = [...baseParks.map(p=>effectivePark(p.id)),...overlay.addedParks].filter(p => [p.name,p.nameEn,p.district,p.districtEn,...(p.searchAliases||[]),window.RPUI?.english(p.name),window.RPUI?.english(p.district)].some(v=>String(v||'').toLowerCase().includes(q.toLowerCase()))).slice(0, 20);
     for (const p of matches) {
       const btn = el('button', 'w-full text-right px-2 py-2 hover:bg-emerald-50 rounded-lg flex items-center justify-between gap-2');
       const tx = el('div');

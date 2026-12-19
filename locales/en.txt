@@ -106,6 +106,11 @@
 لاحظت معلومة غير صحيحة؟ اقترح التصحيح وسيراجعه المالك قبل نشره.|Found incorrect information? Suggest a correction for the owner to review before publication.
 قيّم حديقة زرتها. يظهر تقييمك في قسم «تقييمات الزوار» بعد موافقة المالك، وتبقى التقييمات السابقة منفصلة. الزيارة يذكرها صاحب التقييم ولم نتحقق منها ميدانيًا.|Rate a park you have visited. Your rating appears under Visitor Reviews after owner approval, separately from existing ratings. Visits are self-reported and have not been independently verified.
 اسم الحديقة|Park name
+تصحيح اسم الحديقة|Correct the park name
+اسم الحديقة المقترح|Suggested park name
+الاسم الإنجليزي المقترح (اختياري)|Suggested English name (optional)
+اقتراح اسم الحديقة|Park name suggestion
+اكتب اسم الحديقة فقط، من غير روابط أو بيانات شخصية.|Enter only the park name, without links or personal information.
 الحديقة|Park
 الحي|District
 المنطقة|Region

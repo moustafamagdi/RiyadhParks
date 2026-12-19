@@ -11,7 +11,7 @@
   'use strict';
   const API = (window.RP_API_BASE || '').replace(/\/+$/, '');
   const TURNSTILE = window.RP_SITE_KEY || '';
-  let widget = null, challenge = '', widgetLoader;
+  let widget = null, challenge = '', widgetLoader, nameCorrectionsEnabled=false;
   const REGIONS = ['وسط الرياض', 'شمال الرياض', 'جنوب الرياض', 'شرق الرياض', 'غرب الرياض'];
   const FEATURE_KEYS = (typeof FEATURE_DEFS !== 'undefined' ? FEATURE_DEFS : []).map(f => f.key);
   const FEATURE_LABELS = Object.fromEntries((typeof FEATURE_DEFS !== 'undefined' ? FEATURE_DEFS : []).map(f => [f.key, f.label]));
@@ -34,6 +34,7 @@
       const res = await fetch(API + '/api/public/overlay');
       ov = await res.json();
       if (!ov.ok) return;
+      nameCorrectionsEnabled=ov.nameCorrectionsEnabled===true;
     } catch { return; } // API unavailable: site keeps working on embedded data
 
     for (const p of state.parks) {
@@ -227,6 +228,7 @@
           bad_region: 'اختر المنطقة من القائمة.',
           outside_riyadh: 'الإحداثيات خارج نطاق الرياض.',
           submissions_disabled: 'المشاركة متوقفة مؤقتًا. حاول لاحقًا.',
+          invalid_park_label: 'اكتب اسم الحديقة فقط، من غير روابط أو بيانات شخصية.',
           login_required: 'جلسة الحساب انتهت. افتح إنجازاتي وسجّل الدخول ثم أعد الإرسال.',
           personal_data: 'احذف البريد الإلكتروني أو رقم الهاتف من نص التقييم.',
           challenge_required: 'التحقق لم يكتمل. حاول مرة أخرى.',
@@ -261,6 +263,7 @@
 
     const fieldSel = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
     const editable=[['isFree','الدخول مجاني؟'],['feeSar','رسوم الدخول بالريال'],['hours24','مفتوحة 24 ساعة؟'],['fenced','مسوّرة؟'],['surface','أرضية الألعاب']];
+    if(nameCorrectionsEnabled)editable.unshift(['name','تصحيح اسم الحديقة']);
     for (const [k, label] of editable) {
       const o = el('option', '', label); o.value = k; fieldSel.appendChild(o);
     }
@@ -269,11 +272,19 @@
     const valueWrap = el('div');
     function renderValueInput() {
       valueWrap.textContent = '';
+      valueWrap._english=null;
       const k = fieldSel.value;
       const park = state.parks.find(p => p.id === sel.value);
       const cur = park ? park[k] : null;
       let input;
-      if (k==='feeSar') { input=textIn('', 'number'); input.min='1';input.max='500';input.step='1';input.required=true; }
+      if(k==='name'){
+        input=textIn('اسم الحديقة المقترح');input.required=true;input.minLength=2;input.maxLength=70;input.dir='auto';
+        valueWrap.append(field('اسم الحديقة المقترح',input));
+        const english=textIn('الاسم الإنجليزي المقترح (اختياري)');english.maxLength=70;english.dir='auto';
+        valueWrap.append(field('الاسم الإنجليزي المقترح (اختياري)',english),el('p','text-xs text-slate-500','اكتب اسم الحديقة فقط، من غير روابط أو بيانات شخصية.'));
+        valueWrap._input=input;valueWrap._english=english;
+        return;
+      } else if (k==='feeSar') { input=textIn('', 'number'); input.min='1';input.max='500';input.step='1';input.required=true; }
       else {
         input=el('select','w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
         const options=k==='surface'?[['sand','رملية'],['rubber','ترتان/مطاطية']]:[['true','نعم'],['false','لا']];
@@ -300,7 +311,9 @@
       let v = valueWrap._input.value;
       if (['isFree','hours24','fenced'].includes(k)) v=v==='true';
       if (k==='feeSar') v=Number(v);
-      submit({ type: 'correction', parkId: sel.value, fields: { [k]: v }, website: hp.input.value }, btn, form);
+      const fields={ [k]: v };
+      if(k==='name'&&valueWrap._english?.value.trim())fields.nameEn=valueWrap._english.value.trim();
+      submit({ type: 'correction', parkId: sel.value, fields, website: hp.input.value }, btn, form);
     });
     return form;
   }

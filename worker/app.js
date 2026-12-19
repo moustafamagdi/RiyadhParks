@@ -25,6 +25,7 @@ const EDITABLE_FIELDS = ['name','district','region','lat','lng','hours24','hours
 const RIYADH_BBOX = { latMin: 23.9, latMax: 25.3, lngMin: 46.0, lngMax: 47.6 };
 const MAX_BODY = 8192;
 const RL_HOUR = 5, RL_DAY = 20;
+const nameCorrectionsOpen=env=>env.SUBMISSIONS_ENABLED==='true'&&['facts','complete'].includes(env.COMMUNITY_MODE)&&/^https:\/\/[a-z0-9.-]+\/[a-z0-9/_-]+[.]html$/i.test(env.PRIVACY_NOTICE_URL||'');
 
 export function createApp({ verifyAdmin, verifyVisitor = verifyTurnstile, verifyGoogle }) {
   return { fetch: (request, env, ctx) => handleRequest(request, env, ctx, verifyAdmin, verifyVisitor, verifyGoogle) };
@@ -161,7 +162,7 @@ async function publicOverlay(env) {
   for (const r of ovRows.results) {
     (overrides[r.park_id] ||= {})[r.field] = JSON.parse(r.value);
   }
-  return { ok: true, version: rev.results[0].rev, overrides,
+  return { ok: true, version: rev.results[0].rev, overrides, nameCorrectionsEnabled:nameCorrectionsOpen(env),
     addedParks: addedRows.results.map(r => ({ id: r.id, ...JSON.parse(r.data) })), visitorRatings: Object.fromEntries(reviewRows.results.map(x=>[x.park_id,{count:x.n,avg:x.avg}])) };
 
 }
@@ -214,17 +215,26 @@ async function createSubmission(request, env, verifyVisitor, member=null) {
     if (!parkId || !(await parkExists(env, baseIds, parkId))) return bad('unknown_park');
     if (!body.fields || typeof body.fields!=='object' || Array.isArray(body.fields)) return bad('no_fields');
     const fields={};
-    for (const [k,v] of Object.entries(body.fields)) {
-      if (['isFree','hours24','fenced'].includes(k) && typeof v==='boolean') fields[k]=v;
-      else if (k==='surface' && ['sand','rubber'].includes(v)) fields[k]=v;
-      else if (k==='feeSar' && Number.isInteger(v) && v>=1 && v<=500) { fields.feeText=`${v} ريال`; fields.isFree=false; }
-      else return bad('unsupported_field');
+    if (Object.hasOwn(body.fields,'name')||Object.hasOwn(body.fields,'nameEn')) {
+      if(!nameCorrectionsOpen(env)||Object.keys(body.fields).some(k=>!['name','nameEn'].includes(k)))return bad('unsupported_field');
+      const name=publicParkLabel(body.fields.name);
+      const english=Object.hasOwn(body.fields,'nameEn')?publicParkLabel(body.fields.nameEn):null;
+      if(!name||(Object.hasOwn(body.fields,'nameEn')&&!english))return bad('invalid_park_label');
+      fields.name=name;
+      if(english)fields.nameEn=english;
+    } else {
+      for (const [k,v] of Object.entries(body.fields)) {
+        if (['isFree','hours24','fenced'].includes(k) && typeof v==='boolean') fields[k]=v;
+        else if (k==='surface' && ['sand','rubber'].includes(v)) fields[k]=v;
+        else if (k==='feeSar' && Number.isInteger(v) && v>=1 && v<=500) { fields.feeText=`${v} ريال`; fields.isFree=false; }
+        else return bad('unsupported_field');
+      }
+      if (!Object.keys(fields).length || ('isFree' in body.fields && 'feeSar' in body.fields)) return bad('no_fields');
+      if (fields.isFree===true) fields.feeText='دخول مجاني';
+      if (body.fields.isFree===false) fields.feeText='دخول برسوم، القيمة غير مؤكدة';
+      if (fields.hours24===true) fields.hoursText='مفتوحة 24 ساعة';
+      if (fields.hours24===false) fields.hoursText='المواعيد غير مؤكدة';
     }
-    if (!Object.keys(fields).length || ('isFree' in body.fields && 'feeSar' in body.fields)) return bad('no_fields');
-    if (fields.isFree===true) fields.feeText='دخول مجاني';
-    if (body.fields.isFree===false) fields.feeText='دخول برسوم، القيمة غير مؤكدة';
-    if (fields.hours24===true) fields.hoursText='مفتوحة 24 ساعة';
-    if (fields.hours24===false) fields.hoursText='المواعيد غير مؤكدة';
     type='correction';payload={fields};
   } else if (body.type==='new_park') {
     const raw=body.park;
@@ -341,6 +351,8 @@ async function decideSubmission(request, env, id, actor) {
       checked[k] = c.value;
     }
     if (Object.keys(checked).length === 0) return { ok: false, error: 'no_fields' };
+    if(Object.hasOwn(checked,'name')&&!Object.hasOwn(checked,'nameEn'))checked.nameEn=checked.name;
+    if(Object.hasOwn(checked,'name')||Object.hasOwn(checked,'nameEn')) await preserveParkNames(env,rec.park_id,checked);
     const added = await env.DB.prepare('SELECT data FROM added_parks WHERE id=?').bind(rec.park_id).first();
     const before = added ? JSON.parse(added.data) : await getOverride(env, rec.park_id);
     const after = { ...before, ...checked };
@@ -397,6 +409,7 @@ async function adminEditPark(request, env, parkId, actor) {
     checked[k] = c.value;
   }
   if (Object.keys(checked).length === 0) return { ok: false, error: 'no_fields' };
+  if(Object.hasOwn(checked,'name')||Object.hasOwn(checked,'nameEn')) await preserveParkNames(env,parkId,checked);
 
   const now = new Date().toISOString();
   const addedRow = await env.DB.prepare('SELECT data FROM added_parks WHERE id = ?').bind(parkId).first();
@@ -463,7 +476,20 @@ async function redactParkField(request, env, parkId, actor) {
   const rev = await revision(env);
   const added = await env.DB.prepare('SELECT data FROM added_parks WHERE id = ?').bind(parkId).first();
   const live = added ? JSON.parse(added.data) : await getOverride(env, parkId);
-  if (JSON.stringify(live || {}).includes(value)) return bad('still_present');
+  const liveFields={...live};
+  delete liveFields.searchAliases;
+  if (JSON.stringify(liveFields).includes(value)) return bad('still_present');
+  const aliasUpdates=[];
+  if(field==='name'||field==='nameEn'){
+    const park=await visitPark(env,parkId),aliases=park?.searchAliases||[];
+    if ([park?.name,park?.nameEn].some(name=>typeof name==='string'&&name.includes(value))) return bad('still_present');
+    const retained=aliases.filter(name=>!name.includes(value));
+    if(retained.length!==aliases.length){
+      const after={...live,searchAliases:retained};
+      if(added)aliasUpdates.push(env.DB.prepare('UPDATE added_parks SET data=? WHERE id=?').bind(JSON.stringify(after),parkId));
+      else aliasUpdates.push(...buildOverrideStatements(env,parkId,after));
+    }
+  }
 
   const rows = await env.DB.prepare('SELECT seq, summary, before_json, after_json FROM history WHERE target = ?').bind(parkId).all();
   const variants = [value, JSON.stringify(value).slice(1, -1)];
@@ -480,11 +506,11 @@ async function redactParkField(request, env, parkId, actor) {
       updates.push(env.DB.prepare('UPDATE history SET summary=?, before_json=?, after_json=? WHERE seq=?').bind(...after, r.seq));
     }
   }
-  if (updates.length === 0) return { ok: true, redactedRows: 0 };
+  if (updates.length === 0&&!aliasUpdates.length) return { ok: true, redactedRows: 0 };
   const now = new Date().toISOString();
   const audit = env.DB.prepare("INSERT INTO history (ts, actor, kind, target, summary, ref_id, before_json, after_json) VALUES (?, ?, 'redact', ?, ?, NULL, NULL, NULL)").bind(now, actor, parkId, 'تنقيح ' + updates.length + ' سجلًا من محتوى منقّح');
-  await commit(env, rev, [...updates, audit]);
-  return { ok: true, redactedRows: updates.length };
+  await commit(env, rev, [...aliasUpdates, ...updates, audit]);
+  return { ok: true, redactedRows: updates.length, ...(aliasUpdates.length?{aliasesRedacted:true}:{}) };
 }
 
 /* ---------------- history & rollback ---------------- */
@@ -669,6 +695,26 @@ function validateField(key, value) {
 const ok = (value) => ({ ok: true, value });
 const bad = (error) => ({ ok: false, error });
 
+function publicParkLabel(value) {
+  if(typeof value!=='string')return null;
+  const s=value.normalize('NFKC').trim().replace(/ +/g,' ');
+  return s.length>=2&&s.length<=70&&/^[\p{L}\p{M}\p{Nd} -]+$/u.test(s)&&/\p{L}/u.test(s)&&(s.match(/\p{Nd}/gu)||[]).length<6?s:null;
+}
+
+async function preserveParkNames(env,id,checked){
+  const park=await visitPark(env,id);
+  if(!park)return;
+  const key=s=>String(s||'').normalize('NFKC').trim().toLowerCase();
+  const active=new Set([key(checked.name??park.name),key(checked.nameEn??park.nameEn)]);
+  const aliases=[];
+  for(const name of [...(park.searchAliases||[]),park.name,park.nameEn]){
+    if(typeof name!=='string'||!key(name)||active.has(key(name)))continue;
+    aliases.push(name);
+    active.add(key(name));
+  }
+  checked.searchAliases=aliases;
+}
+
 function cleanText(v, max) {
   if (typeof v !== 'string') return null;
   return v.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, max);
@@ -702,7 +748,10 @@ async function readJson(request) {
 }
 
 function summarize(type, parkId, payloadJson) {
-  if (type === 'correction') return 'تصحيح بيانات: ' + parkId;
+  if (type === 'correction') {
+    try {if(Object.hasOwn(JSON.parse(payloadJson).fields||{},'name'))return 'اقتراح اسم الحديقة: '+parkId;}catch {}
+    return 'تصحيح بيانات: '+parkId;
+  }
   if (type === 'new_park') return 'اقتراح حديقة جديدة';
   try { return 'تقييم زائر (' + JSON.parse(payloadJson).rating + '/5): ' + parkId; } catch { return 'تقييم زائر: ' + parkId; }
 }

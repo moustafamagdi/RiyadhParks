@@ -44,3 +44,34 @@ console.log('Owner proposal pin: invalid/unauthorized adjustments rejected; vali
 for(const nameEn of [42,'x'.repeat(121)])assert.equal((await call(app,env,'/api/admin/parks/'+parkId,{method:'PUT',headers:adminHeaders,body:{fields:{nameEn}}})).data.error,'bad_english_text');
 assert.ok((await call(app,env,'/api/admin/parks/'+parkId,{method:'PUT',headers:adminHeaders,body:{fields:{nameEn:'King Abdullah Park',descriptionEn:'A public park in Riyadh.'}}})).data.ok);
 assert.equal(JSON.parse(db.prepare("SELECT value FROM overrides WHERE park_id=? AND field='nameEn'").get(parkId).value),'King Abdullah Park');
+
+// Name suggestions remain private until moderation and retain older approved names on the same park.
+const namingId='amana-375';
+const suggestName=(fields,options=env)=>call(app,options,'/api/submissions',{method:'POST',ip:'192.0.2.'+(n++),body:{type:'correction',parkId:namingId,fields}});
+const getNames=async()=>((await call(app,env,'/api/public/overlay')).data.overrides[namingId]||{});
+const closed={...env,SUBMISSIONS_ENABLED:'false'};
+assert.equal((await call(app,closed,'/api/public/overlay')).data.nameCorrectionsEnabled,false);
+assert.equal((await suggestName({name:'حديقة السدر'},closed)).status,503);
+assert.equal((await call(app,env,'/api/public/overlay')).data.nameCorrectionsEnabled,true);
+for(const fields of [{name:'حديقة 050 222 3333'},{name:'حديقة test@example.test'},{name:'حديقة السدر',lat:24.5},{nameEn:'Sidr Park'},{name:'حديقة السدر',searchAliases:['Unknown Park']}])assert.equal((await suggestName(fields)).status,400);
+const firstName=await suggestName({name:'حديقة السدر',nameEn:'Sidr Park'});
+assert.equal(firstName.status,202);
+assert.deepEqual(await getNames(),{});
+const proposalQueue=await call(app,env,'/api/admin/submissions?status=pending',{headers:adminHeaders});
+assert.equal(proposalQueue.data.submissions.find(x=>x.id===firstName.data.id).fields.name,'حديقة السدر');
+assert.equal((await call(app,env,'/api/admin/submissions/'+firstName.data.id+'/decision',{method:'POST',body:{decision:'approve'}})).status,403);
+assert.ok((await decide(firstName.data.id,'approve')).data.ok);
+assert.deepEqual(await getNames(),{name:'حديقة السدر',nameEn:'Sidr Park',searchAliases:['حديقة القدس 3','Al Quds 3','حديقة الغاف','Al Ghaf Park']});
+const secondName=await suggestName({name:'حديقة السرو'});
+assert.equal(secondName.status,202);
+assert.ok((await decide(secondName.data.id,'approve')).data.ok);
+assert.deepEqual(await getNames(),{name:'حديقة السرو',nameEn:'حديقة السرو',searchAliases:['حديقة القدس 3','Al Quds 3','حديقة الغاف','Al Ghaf Park','حديقة السدر','Sidr Park']});
+const rejectedName=await suggestName({name:'حديقة الليمون'});
+assert.equal(rejectedName.status,202);
+assert.ok((await decide(rejectedName.data.id,'reject')).data.ok);
+assert.ok(!JSON.stringify(await getNames()).includes('الليمون'));
+const redaction=await call(app,env,'/api/admin/parks/'+namingId+'/redact',{method:'POST',headers:adminHeaders,body:{field:'name',value:'حديقة السدر'}});
+assert.ok(redaction.data.ok&&redaction.data.aliasesRedacted);
+assert.ok(!(await getNames()).searchAliases.includes('حديقة السدر'));
+assert.equal((await getNames()).name,'حديقة السرو');
+console.log('Park names: private proposal queue, approval, historical aliases, validation, intake gate, rejection and alias redaction passed.');

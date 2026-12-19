@@ -40,6 +40,7 @@ await mkdir(resolve(out,'.well-known'),{recursive:true});
 await copyFile(resolve(root,'site/.well-known/assetlinks.json'),resolve(out,'.well-known/assetlinks.json'));
 for(const file of ['ui.js','ui.css','locale-en.js','maps.js']) await copyFile(resolve(root,'admin',file),resolve(out,file));
 for(const file of ['seo.js','seo.css'])await copyFile(resolve(root,'site',file),resolve(out,file));
+await copyFile(resolve(root,'site/park-facts.cjs'),resolve(out,'park-facts.js'));
 let overlay={};
 if(process.env.RP_SEO_OVERLAY==='true') {
   if(!api)throw Error('SEO overlay requires RP_API_BASE.');
@@ -53,12 +54,12 @@ if(!listMarker.test(html))throw Error('Expected the homepage catalogue container
 html=html.replace(listMarker,(_,open)=>open+homepageCards(seoParks)+'</div>');
 html=html.replace(/(<span id="headerCountBadge"[^>]*>)[^<]*/,`$1${seoParks.length} من ${seoParks.length} حديقة`);
 html=html.replace(/(<span id="resultsSummary"[^>]*>)[^<]*/,`$1عرض ${seoParks.length} حديقة مطابقة`);
-html=html.replace('</head>',`<script>window.RP_SEO_IDS=new Set(${js(seoParks.map(p=>p.id))});</script></head>`);
+await writeFile(resolve(out,'park-page-ids.js'),`window.RP_SEO_IDS=new Set(${js(seoParks.map(p=>p.id))});`);
 await writeFile(resolve(out,'index.html'),html);
 await writeFile(resolve(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=()\n/index.html\n  Cache-Control: no-cache\n/community.js\n  Cache-Control: no-cache\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n');
 await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+'/sw.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n  Cache-Control: no-cache\n/offline.html\n  X-Robots-Tag: noindex\n');
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);
 
 await writeFile(resolve(out,'offline.html'),`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Offline — Riyadh Parks</title><link rel="stylesheet" href="/seo.css">${pwa.head}</head><body>${pwa.toolbar}<main><h1>أنت غير متصل / You are offline</h1><p>المفضلة والصفحات المحفوظة متاحة. الخريطة والحسابات والإرسال تحتاج اتصالًا.</p><p>Favorites and previously saved pages are available. Maps, accounts and submissions need a connection.</p><a href="/">الدليل / Guide</a></main></body></html>`);
-await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+['app.js','app.css','social.js','navigation.js','ui.js','ui.css','locale-en.js','maps.js','analytics.js','seo.js','seo.css'].map(file=>'/'+file+'\n  Cache-Control: no-cache\n').join(''));
+await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+['app.js','app.css','social.js','navigation.js','ui.js','ui.css','locale-en.js','maps.js','analytics.js','seo.js','seo.css','park-facts.js','park-page-ids.js'].map(file=>'/'+file+'\n  Cache-Control: no-cache\n').join(''));
 await finishPwa({root,out});

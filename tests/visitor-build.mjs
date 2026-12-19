@@ -101,6 +101,28 @@ try {
   assert.ok(await page.getByRole('button',{name:'Use my current location',exact:true}).isVisible());
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.goto(origin+'/?park=al-fairouz-awali&lang=en');await page.locator('.leaflet-popup-content').getByRole('heading',{name:'Al Fairouz Park',exact:true}).last().waitFor();
+  // The same approved facts must win in the card, map popup and facility filters.
+  const factsPage=await browser.newPage({viewport:{width:390,height:844}});
+  await factsPage.route(/arcgisonline|overpass|openstreetmap/,r=>r.abort());
+  await factsPage.route('**/api/public/overlay',r=>r.fulfill({json:{ok:true,overrides:{'amana-375':{fenced:false,surface:'rubber',features:['fenced','restrooms']}},addedParks:[]}}));
+  await factsPage.goto(origin+'/?lang=ar');
+  await factsPage.locator('#searchInput').fill('الغاف');
+  const cards=factsPage.locator('#parksList article');
+  await cards.getByText('غير مسوّرة',{exact:true}).waitFor();
+  assert.equal(await cards.getByText('أرضية ألعاب ترتان',{exact:true}).count(),1);
+  assert.equal(await cards.getByText('دورات مياه',{exact:true}).count(),1);
+  await factsPage.locator('#toggleFiltersBtn').click();
+  await factsPage.locator('#featureChips').getByRole('button',{name:'مسوّرة (بسور)',exact:true}).click();
+  assert.equal(await cards.count(),0,'Explicit no fence must not match a stale positive tag');
+  await factsPage.locator('#resetFiltersQuickBtn').click();
+  await factsPage.locator('#featureChips').getByRole('button',{name:'ألعاب ترتان/مطاطية',exact:true}).click();
+  assert.equal(await cards.count(),1,'Approved rubber must match even without its legacy tag');
+  await cards.locator('.park-map-btn').click();
+  const samePopup=factsPage.locator('.leaflet-popup:not([hidden]) .leaflet-popup-content');
+  await samePopup.getByText('غير مسوّرة',{exact:true}).waitFor();
+  assert.equal(await samePopup.getByText('مسوّرة (بسور)',{exact:true}).count(),0);
+  assert.equal(await samePopup.getByText('أرضية ألعاب ترتان',{exact:true}).count(),1);
+  await factsPage.close();
   assert.deepEqual(errors,[]);assert.deepEqual(externalCode,[]);
   console.log('Production visitor build: deferred assets, stable layout, rating contrast, heading hierarchy, distinct link labels, optional OSM discovery, map deep links, languages, themes and contribution pin picker passed.');
 } finally {await browser?.close();await new Promise(r=>server.close(r));await demo.close();}

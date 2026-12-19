@@ -23,7 +23,21 @@
   function toggleFavorite(id){const i=favorites.findIndex(p=>p.id===id);if(i>=0)favorites.splice(i,1);else{const p=parkById(id);if(!p||!validId(id))return;if(favorites.length>=200)return;favorites.push({id,name:String(p.name).slice(0,160),nameEn:String(p.nameEn||'').slice(0,160),district:String(p.district||'').slice(0,100),districtEn:String(p.districtEn||'').slice(0,100)});}try{localStorage.setItem('rp-favorites-v1',JSON.stringify(favorites));}catch{notify(t('connection'));}refreshHearts();if(currentView==='favorites'&&dialog?.open)renderFavorites();}
   function shell(title,view){window.dispatchEvent(new CustomEvent('rpappview',{detail:view}));opener=document.activeElement;currentView=view;if(!dialog){dialog=el('dialog',undefined,'rp-app-dialog');dialog.setAttribute('data-original-content','');dialog.setAttribute('aria-labelledby','rpAppTitle');dialog.addEventListener('close',()=>{if(dialog.open)return;if(history.state?.rpAppDialog)history.back();pendingVisitPark=null;currentView=null;opener?.focus?.();});document.body.append(dialog);}dialog.replaceChildren();const head=el('div',undefined,'rp-app-dialog-head'),h=el('h2',title);h.id='rpAppTitle';head.append(h,button('×',()=>dialog.close(),'rp-app-close'));head.lastChild.setAttribute('aria-label',t('close'));dialog.append(head);content=el('div',undefined,'rp-app-content');dialog.append(content);if(!dialog.open){if(!history.state?.rpAppDialog&&!location.hash)history.pushState({...history.state,rpAppDialog:true},'',location.href);dialog.showModal();}dialog.scrollTop=0;window.dispatchEvent(new Event('rpappopened'));return content;}
   window.addEventListener('popstate',()=>{if(dialog?.open&&!history.state?.rpAppDialog)dialog.close();});
-  function renderFavorites(){const c=shell(t('favorites'),'favorites');c.append(el('p',t('local'),'rp-app-muted'));if(!favorites.length){c.append(el('p',t('empty')));return;}for(const p of favorites){const row=el('article',undefined,'rp-app-favorite');row.append(el('h3',parkName(p)));const district=english()?(p.districtEn||window.RPUI?.english(p.district)||p.district):p.district;row.append(el('p',district,'rp-app-muted'));const a=el('a',t('map'));a.href='/?park='+encodeURIComponent(p.id)+'&lang='+(english()?'en':'ar');row.append(a,button(t('remove'),()=>toggleFavorite(p.id),'rp-app-secondary'));c.append(row);}}
+  function renderFavorites(){
+    const c=shell(t('favorites'),'favorites'),en=english();
+    c.append(el('p',t('local'),'rp-app-muted'));if(!favorites.length){c.append(el('p',t('empty')));return;}
+    for(const p of favorites){
+      const row=el('article',undefined,'rp-app-favorite'),name=parkName(p),heading=el('h3');
+      if(window.RP_SEO_IDS?.has(p.id)||window.RP_PAGE_PARK?.id===p.id){
+        const detail=el('a',name,'rp-app-favorite-detail');detail.href=(en?'/en':'')+'/parks/'+encodeURIComponent(p.id)+'/';heading.append(detail);
+      }else heading.textContent=name;
+      const district=en?(p.districtEn||window.RPUI?.english(p.district)||p.district):p.district;
+      const actions=el('div',undefined,'rp-app-favorite-actions'),map=el('a',t('map'),'rp-app-favorite-map');
+      map.href='/?park='+encodeURIComponent(p.id)+'&lang='+(en?'en':'ar');map.setAttribute('aria-label',t('map')+' — '+name);
+      const remove=button(t('remove'),()=>toggleFavorite(p.id),'rp-app-secondary');remove.setAttribute('aria-label',t('remove')+' — '+name);
+      actions.append(map,remove);row.append(heading,el('p',district,'rp-app-muted'),actions);c.append(row);
+    }
+  }
   async function api(path,data,method='POST'){const r=await fetch('/api/member'+path,{method,credentials:'same-origin',cache:'no-store',headers:data?{'Content-Type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{})});const value=await r.json();if(!r.ok||!value.ok)throw new Error(value.error||'connection');return value;}
   function errorMessage(error){return words[error?.message]?t(error.message):error?.name==='NotAllowedError'||error?.name==='AbortError'?t('connection'):t('connection');}
   async function busy(b,fn){b.disabled=true;try{await fn();}catch(e){notify(errorMessage(e));}finally{b.disabled=false;}}
@@ -124,6 +138,8 @@
   window.addEventListener('online',offline);window.addEventListener('offline',offline);
   window.addEventListener('rplanguagechange',()=>{labels();offline();const hint=document.getElementById('rpVisitHint');if(hint){hint.querySelector('p').textContent=t('visitNear');hint.querySelector('button').textContent=t('visitCTA');}if(dialog?.open){if(currentView==='favorites')renderFavorites();else if(currentView==='account')showAccount();else if(currentView==='leaderboard')showLeaderboard();}});
   window.addEventListener('rpparksrendered',()=>{refreshHearts();refreshVisitButtons();window.dispatchEvent(new Event('rpnavlabels'));});
+  window.addEventListener('rpparkpopupopen',refreshHearts);
+  window.addEventListener('pageshow',e=>{if(e.persisted){favorites=stored();refreshHearts();}});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-rp-favorite]');if(b){e.preventDefault();toggleFavorite(b.dataset.rpFavorite);}});
   document.getElementById('rpShare')?.addEventListener('click',showShare);document.getElementById('rpFavorites')?.addEventListener('click',renderFavorites);document.getElementById('rpAccount')?.addEventListener('click',showAccount);document.getElementById('rpLeaderboard')?.addEventListener('click',showLeaderboard);document.getElementById('rpInstall')?.addEventListener('click',install);
   window.RPApp={socialUI:{shell,api,notify,button,el,t,english},openAccount:showAccount,openFavorites:renderFavorites,openLeaderboard:showLeaderboard,openVisit:showVisit,submit:(payload,apiBase)=>fetch(window.RP_MEMBERS_ENABLED===true?'/api/member/submissions':apiBase+'/api/submissions',{method:'POST',credentials:window.RP_MEMBERS_ENABLED===true?'same-origin':'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})};

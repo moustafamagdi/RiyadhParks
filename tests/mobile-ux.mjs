@@ -55,6 +55,89 @@ try{
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
   await context.close();
  }
+ // The compact map card can open the canonical detail page or toggle the existing device-local favorite.
+ for(const [width,lang] of [[320,'ar'],[390,'en']]){
+  const p=await browser.newPage({viewport:{width,height:780}});
+  await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());
+  await p.goto(origin+'/?park=amana-375&lang='+lang);
+  const popup=p.locator('.leaflet-popup:not([hidden]) .leaflet-popup-content');
+  const title=lang==='en'?'Al Ghaf Park':'حديقة الغاف';
+  await popup.getByRole('heading',{name:title,exact:true}).waitFor();
+  if(lang==='en')await tool(p,'themeToggle');
+  const favorite=popup.locator('[data-rp-favorite=amana-375]'),details=popup.locator('.rp-popup-details');
+  assert.equal(await details.innerText(),lang==='en'?'Park details':'تفاصيل الحديقة');
+  assert.equal(await details.getAttribute('href'),(lang==='en'?'/en':'')+'/parks/amana-375/');
+  assert.equal(await favorite.getAttribute('aria-pressed'),'false');
+  const box=await favorite.boundingBox();assert.ok(box.width>=44&&box.height>=44);
+  assert.equal(await popup.locator('.rp-popup-directions').isVisible(),true);
+  assert.equal(await popup.locator('.rp-popup-correction').isVisible(),true);
+  assert.equal(await popup.locator('.rp-popup-review').isVisible(),true);
+  await favorite.click();assert.equal(await favorite.getAttribute('aria-pressed'),'true');
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('rp-favorites-v1'))[0].id),'amana-375');
+  await p.reload();
+  await popup.getByRole('heading',{name:title,exact:true}).waitFor();
+  assert.equal(await favorite.getAttribute('aria-pressed'),'true','Opening a saved park again shows its existing heart');
+  await details.click();
+  await p.getByRole('heading',{name:title,exact:true,level:1}).waitFor();
+  assert.ok(new URL(p.url()).pathname.endsWith('/parks/amana-375/'));
+  const onDetail=p.locator('main [data-rp-favorite=amana-375]');
+  assert.equal(await onDetail.getAttribute('aria-pressed'),'true');
+  await onDetail.click();
+  await p.goBack();
+  await popup.getByRole('heading',{name:title,exact:true}).waitFor();
+  assert.equal(await favorite.getAttribute('aria-pressed'),'false','The heart stays in sync across the details page and the map');
+  await p.close();
+ }
+ // Favorites uses a prominent navigation link and keeps removal as a separate action.
+ for(const [width,lang] of [[320,'ar'],[390,'en']]){
+  const p=await browser.newPage({viewport:{width,height:780}});
+  await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());
+  await p.addInitScript(()=>{
+    if(localStorage.getItem('rp-favorites-v1')===null)localStorage.setItem('rp-favorites-v1',JSON.stringify([{id:'amana-375',name:'حديقة الغاف',nameEn:'Al Ghaf Park'},{id:'al-fairouz-awali',name:'حديقة الفيروز',nameEn:'Al Fairouz Park'},{id:'osm-test-park',name:'حديقة اختبار',nameEn:'Test OSM Park'}]));
+  });
+  await p.goto(origin+'/?lang='+lang);
+  if(lang==='en')await tool(p,'themeToggle');
+  const title=lang==='en'?'Al Ghaf Park':'حديقة الغاف';
+  const mapText=lang==='en'?'Show on map':'عرض على الخريطة',removeText=lang==='en'?'Remove from favorites':'إزالة من المفضلة';
+  await p.locator('#rpFavorites').click();
+  const dialog=p.getByRole('dialog'),card=dialog.locator('.rp-app-favorite').filter({has:p.getByRole('heading',{name:title,exact:true})});
+  assert.equal(await dialog.locator('.rp-app-favorite-map').count(),3);
+  assert.equal(await dialog.locator('.rp-app-favorite-detail').count(),2,'A saved OSM result without a published page is not a link');
+  const canonical=(lang==='en'?'/en':'')+'/parks/amana-375/';
+  const detail=card.getByRole('link',{name:title,exact:true});
+  assert.equal(await detail.getAttribute('href'),canonical);
+  await detail.click();
+  await p.getByRole('heading',{name:title,exact:true,level:1}).waitFor();
+  assert.equal(new URL(p.url()).pathname,canonical);
+  await p.locator('#rpFavorites').click();
+  const anotherCard=dialog.locator('.rp-app-favorite').filter({has:p.getByRole('heading',{name:lang==='en'?'Al Fairouz Park':'حديقة الفيروز',exact:true})});
+  const anotherCanonical=(lang==='en'?'/en':'')+'/parks/al-fairouz-awali/';
+  assert.equal(await anotherCard.locator('.rp-app-favorite-detail').getAttribute('href'),anotherCanonical,'Legacy favorites still navigate from a static detail page');
+  await anotherCard.click({position:{x:8,y:8}});
+  await p.waitForURL(u=>u.pathname===anotherCanonical);
+  await p.locator('#rpFavorites').click();
+  const map=card.getByRole('link',{name:mapText+' — '+title,exact:true}),remove=card.getByRole('button',{name:removeText+' — '+title,exact:true});
+  assert.equal(await map.innerText(),mapText);
+  assert.equal(await map.getAttribute('href'),'/?park=amana-375&lang='+lang);
+  const style=await map.evaluate(e=>{
+    const css=getComputedStyle(e),box=e.getBoundingClientRect(),card=e.closest('article').getBoundingClientRect();
+    return {width:box.width,height:box.height,bg:css.backgroundColor,line:css.textDecorationLine,inside:box.left>=card.left&&box.right<=card.right};
+  });
+  assert.ok(style.width>=44&&style.height>=44&&style.inside);
+  assert.equal(style.line,'none');
+  assert.equal(style.bg,lang==='en'?'rgb(110, 231, 183)':'rgb(4, 120, 87)');
+  assert.notEqual(await remove.evaluate(e=>getComputedStyle(e).backgroundColor),style.bg);
+  await p.keyboard.press('Tab');await map.focus();
+  assert.equal(await map.evaluate(e=>e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle==='solid'),true);
+  await map.press('Enter');
+  await p.locator('.leaflet-popup-content').getByRole('heading',{name:title,exact:true}).waitFor();
+  assert.equal(new URL(p.url()).searchParams.get('park'),'amana-375');
+  assert.equal(new URL(p.url()).searchParams.get('lang'),lang);
+  await p.locator('#rpFavorites').click();await remove.click();
+  assert.equal(await card.count(),0);
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('rp-favorites-v1')).map(p=>p.id)),['al-fairouz-awali','osm-test-park']);
+  await p.close();
+ }
  const p=await browser.newPage({viewport:{width:390,height:844}});await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());await p.goto(origin);
  await tool(p,'communityBtn');const dialog=p.getByRole('dialog');
  await dialog.getByRole('textbox',{name:'اسم الحديقة',exact:true}).fill('حديقة اختبار المراحل');await dialog.getByRole('textbox',{name:'الحي',exact:true}).fill('العوالي');

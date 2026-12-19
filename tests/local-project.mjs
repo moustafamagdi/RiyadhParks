@@ -21,6 +21,7 @@ export async function startProject(port=0,{members=false,built=false}={}){
  const community=readFileSync(`${root}site/community.js`,'utf8');
  const fileMap=new Map([['/', ['text/html; charset=utf-8',site]],['/community.js',['text/javascript; charset=utf-8',community]],['/local-challenge.js',['text/javascript; charset=utf-8',fixtureScript]],['/privacy.html',['text/html; charset=utf-8','<html lang="ar" dir="rtl"><meta charset="utf-8"><title>اختبار محلي</title><p>نسخة اختبار محلية فقط. استخدم بيانات تجريبية.</p></html>']]]);
  for(const file of ['ui.js','ui.css','locale-en.js','maps.js']) fileMap.set('/'+file,[file.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8',readFileSync(`${root}admin/${file}`,'utf8')]);
+ fileMap.set('/park-facts.js',['text/javascript; charset=utf-8',readFileSync(`${root}site/park-facts.cjs`,'utf8')]);
  fileMap.set('/analytics.js',['text/javascript; charset=utf-8',readFileSync(`${root}site/analytics.js`,'utf8')]);
  const server=http.createServer(async (req,res)=>{try{
   const local=`http://${req.headers.host}`;

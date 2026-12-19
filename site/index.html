@@ -7,6 +7,7 @@
   <script src="/locale-en.js"></script>
   <script src="/ui.js"></script>
   <script src="/maps.js"></script>
+  <script src="/park-facts.js"></script>
   <title>دليل حدائق الرياض العامة — خريطة وفلترة وأقرب حديقة</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -452,8 +453,11 @@
         if (state.entryFilter === 'free' && !p.isFree) return false;
         if (state.entryFilter === 'paid' && p.isFree) return false;
         if (state.hoursFilter === '24h' && !p.hours24) return false;
-        for (const f of state.selectedFeatures) {
-          if (!p.features.includes(f)) return false;
+        if(state.selectedFeatures.size){
+          const {amenities,fence,surface}=window.RPFacilityFacts.read(p);
+          for(const f of state.selectedFeatures){
+            if(f!==fence&&f!==surface&&!amenities.includes(f))return false;
+          }
         }
         if (bounds && !bounds.contains([p.lat, p.lng])) return false;
         return true;
@@ -515,15 +519,24 @@
       } catch {}
       return `https://www.google.com/maps/search/?api=1&amp;query=${Number(park.lat)},${Number(park.lng)}`;
     };
+    const rpSafetyBadge=key=>{
+      const style={fenced:'bg-emerald-50 text-emerald-700 border-emerald-200',unfenced:'bg-orange-50 text-orange-700 border-orange-200',sand:'bg-amber-50 text-amber-800 border-amber-200',rubber:'bg-indigo-50 text-indigo-700 border-indigo-200'}[key];
+      return `<span data-original-content class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${style}">${window.RPFacilityFacts.labels[key][window.RPUI?.language==='en'?1:0]}</span>`;
+    };
+    const rpDetailsHref=park=>window.RP_SEO_IDS?.has(park.id)
+      ? `${window.RPUI?.language==='en'?'/en':''}/parks/${encodeURIComponent(park.id)}/`
+      : '';
     function buildPopupHtml(park, isNearest) {
       park=window.RPUI?.displayPark(park)||park;
+      const en=window.RPUI?.language==='en',details=rpDetailsHref(park);
       const distBadge = park.distance !== null
         ? `<span class="inline-block bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold px-2 py-0.5 rounded-full">يبعد ${park.distance.toFixed(1)} كم</span>`
         : '';
       const nearestTag = isNearest
         ? `<div class="rp-popup-nearest">★ أقرب حديقة مطابقة إليك</div>`
         : '';
-      const tags = park.features.slice(0, 6).map(k => {
+      const facts=window.RPFacilityFacts.read(park);
+      const tags = facts.amenities.slice(0, 6).map(k => {
         const def = FEATURE_MAP[k];
         return def ? `<span class="bg-slate-100 text-slate-700 text-[10px] px-1.5 py-0.5 rounded">${def.label}</span>` : '';
       }).join('');
@@ -541,10 +554,7 @@
             </div>
             <div class="flex flex-wrap gap-1.5 items-center">
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${park.isFree ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">${rpEscape(park.feeText)}</span>
-              ${park.fenced === true ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">مسوّرة</span>' : ''}
-              ${park.fenced === false ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">مفتوحة بدون سور</span>' : ''}
-              ${park.surface === 'sand' ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">ألعاب رملية</span>' : ''}
-              ${park.surface === 'rubber' ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">ألعاب ترتان/مطاطية</span>' : ''}
+              ${[facts.fence,facts.surface].filter(Boolean).map(key=>rpSafetyBadge(key)).join('')}
               ${distBadge}
             </div>
             <p class="text-[11px] text-slate-600 leading-relaxed">${rpEscape(park.hoursText)}</p>
@@ -552,7 +562,11 @@
             <div class="flex flex-wrap gap-1 pt-0.5">${tags}</div>${!park.id.startsWith('osm-')?`<button type="button" class="rp-visit-link" data-original-content data-rp-visit="${rpEscape(park.id)}">${window.RPUI?.language==='en'?'Visited? Share what you saw':'زرت الحديقة؟ شارك معلوماتك'}</button>`:''}
             ${park.visitorRating ? `<div class="text-xs text-teal-700">تقييمات زوار الدليل: ★ ${Number(park.visitorRating.avg)} (${Number(park.visitorRating.count)}) <button type="button" data-rp-action="read" data-park-id="${rpEscape(park.id)}">قراءة</button></div>` : ''}
             <div class="rp-popup-actions">
-              <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" aria-label="${rpEscape((window.RPUI?.language==='en'?'Directions to ':'الاتجاهات إلى ')+park.name)}" target="_blank" rel="noopener noreferrer" style="color:#ffffff !important;" class="rp-popup-action rp-popup-directions">خرائط جوجل</a>
+              <div class="rp-popup-primary${details?' rp-popup-has-details':''}">
+                ${details?`<a href="${details}" class="rp-popup-action rp-popup-details" aria-label="${rpEscape((en?'Park details: ':'تفاصيل الحديقة: ')+park.name)}">${en?'Park details':'تفاصيل الحديقة'}</a>`:''}
+                <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" aria-label="${rpEscape((en?'Directions to ':'الاتجاهات إلى ')+park.name)}" target="_blank" rel="noopener noreferrer" class="rp-popup-action rp-popup-directions">خرائط جوجل</a>
+                <button type="button" class="rp-favorite-button rp-popup-favorite" data-rp-favorite="${rpEscape(park.id)}" aria-label="${en?'Save to favorites':'حفظ في المفضلة'}" aria-pressed="false">♡</button>
+              </div>
               <button type="button" data-rp-action="correction" data-park-id="${rpEscape(park.id)}" class="rp-popup-action rp-popup-correction">اقترح تعديل</button>
               <button type="button" class="rp-popup-action rp-popup-review" data-rp-action="review" data-park-id="${rpEscape(park.id)}">قيّم الحديقة</button>
             </div>
@@ -580,6 +594,11 @@
         document.querySelector('[data-mobile-view="map"]').focus({ preventScroll: true });
       }
     }
+
+    // Leaflet retains the old popup briefly to fade it out. Hide its controls
+    // immediately so they cannot intercept taps or steal focus after a redraw.
+    map.on('popupclose',({popup})=>popup.getElement()?.remove());
+    map.on('popupopen',()=>window.dispatchEvent(new Event('rpparkpopupopen')));
 
     let currentFiltered = [];
     let currentNearest = null;
@@ -696,7 +715,10 @@
               : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm'
         }`;
 
-        const featureBadges = [...park.features].sort((a,b)=>Number(state.selectedFeatures.has(b))-Number(state.selectedFeatures.has(a))).slice(0,3).map(k => {
+        const details=rpDetailsHref(park);
+        const {amenities,fence,surface}=window.RPFacilityFacts.read(park);
+        const safety=[fence,surface].filter(Boolean);
+        const featureBadges = safety.map(rpSafetyBadge).join('')+amenities.sort((a,b)=>Number(state.selectedFeatures.has(b))-Number(state.selectedFeatures.has(a))).slice(0,3-safety.length).map(k => {
           const def = FEATURE_MAP[k];
           if (!def) return '';
           const highlight = state.selectedFeatures.has(k);
@@ -732,7 +754,7 @@
 
           <div class="rp-park-actions flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
             <button type="button" class="park-map-btn text-[11px] font-semibold text-emerald-700 py-1">عرض على الخريطة</button>
-            ${window.RP_SEO_IDS?.has(park.id)?`<a aria-label="${rpEscape((window.RPUI?.language==='en'?'Park details: ':'تفاصيل الحديقة: ')+park.name)}" class="park-detail-link text-[11px] font-semibold text-emerald-700 py-1" href="${window.RPUI?.language==='en'?'/en':''}/parks/${encodeURIComponent(park.id)}/">${window.RPUI?.language==='en'?'Park details':'تفاصيل الحديقة'}</a>`:''}
+            ${details?`<a aria-label="${rpEscape((window.RPUI?.language==='en'?'Park details: ':'تفاصيل الحديقة: ')+park.name)}" class="park-detail-link text-[11px] font-semibold text-emerald-700 py-1" href="${details}">${window.RPUI?.language==='en'?'Park details':'تفاصيل الحديقة'}</a>`:''}
             <a href="${rpMapUrl(park)}" data-analytics-park="${rpEscape(park.id)}" aria-label="${rpEscape((window.RPUI?.language==='en'?'Directions to ':'الاتجاهات إلى ')+park.name)}" target="_blank" rel="noopener noreferrer" class="park-dir-link inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700">
               <i data-lucide="external-link" class="w-3 h-3"></i>
               <span>الاتجاهات</span>

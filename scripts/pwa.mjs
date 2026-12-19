@@ -11,12 +11,12 @@ export async function preparePwa({root,out,key,members}) {
   const manifest={id:'/',name:'دليل حدائق الرياض | Riyadh Parks Guide',short_name:'Riyadh Parks',description:'اكتشف حدائق الرياض واحفظ حدائقك المفضلة. Explore Riyadh parks and save your favorites.',lang:'ar',dir:'rtl',start_url:'/?source=pwa',scope:'/',display:'standalone',background_color:'#f5faf7',theme_color:'#087449',categories:['travel','lifestyle'],icons:[192,512].map(size=>({src:`/icons/park-${size}.png`,sizes:`${size}x${size}`,type:'image/png',purpose:'any maskable'}))};
   await writeFile(resolve(out,'manifest.webmanifest'),JSON.stringify(manifest));
   const config=`<script>window.RP_MEMBERS_ENABLED=${members};window.RP_SITE_KEY=${JSON.stringify(key)};</script>`;
-  const head='<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/park-180.png"><meta name="theme-color" content="#087449"><link rel="stylesheet" href="/app.css">'+config+'<script src="/app.js" defer></script><script src="/social.js" defer></script><script src="/navigation.js" defer></script>';
+  const head='<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/park-180.png"><meta name="theme-color" content="#087449"><link rel="stylesheet" href="/app.css">'+config+'<script src="/park-page-ids.js" defer></script><script src="/app.js" defer></script><script src="/social.js" defer></script><script src="/navigation.js" defer></script>';
   const toolbar='<nav class="rp-app-tools" aria-label="Favorites, achievements, leaderboard and installation" data-original-content><button id="rpFavorites" type="button">المفضلة</button><button id="rpAccount" type="button">إنجازاتي</button><button id="rpLeaderboard" type="button">المتصدرون</button><button id="rpNotifications" type="button">الإشعارات</button><button id="rpTrips" type="button">طلعة مع الأصدقاء</button><button id="rpShare" type="button">مشاركة</button><button id="rpInstall" type="button" hidden>تثبيت التطبيق</button></nav>';
   return {head,toolbar};
 }
 
-export const PUBLIC_ASSETS=['/app.js','/app.css','/social.js','/navigation.js','/ui.js','/ui.css','/locale-en.js','/maps.js','/community.js','/analytics.js','/seo.js','/seo.css','/park-facts.js'];
+export const PUBLIC_ASSETS=['/app.js','/app.css','/social.js','/navigation.js','/ui.js','/ui.css','/locale-en.js','/maps.js','/community.js','/analytics.js','/seo.js','/seo.css','/park-facts.js','/park-page-ids.js'];
 // A new HTML document must never combine old HTTP-cached code with new markup.
 // Content revisions also work while an older service worker awaits activation.
 export async function revisionPublicAssets(out){

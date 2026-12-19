@@ -23,6 +23,16 @@ try {
   const en=await readFile(resolve(out,'en/parks',id,'index.html'),'utf8');
   assert.ok(ar.includes('أرضية ألعاب ترتان'));assert.ok(en.includes('Rubber playground'));
   const ld=JSON.parse(en.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);assert.equal(ld.geo.latitude,24.6);assert.equal(ld['@type'],'Park');assert.ok(!('aggregateRating' in ld));
+  const ghafId='amana-375';
+  assert.equal(base.filter(p=>p.id===ghafId).length,1);
+  for(const [prefix,name] of [['parks','حديقة الغاف'],['en/parks','Al Ghaf Park']]) {
+    const html=await readFile(resolve(out,prefix,ghafId,'index.html'),'utf8');
+    assert.ok(html.includes('<h1 data-park-field="name">'+name+'</h1>'));
+    const metadata=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+    assert.equal(metadata.name,name);
+    assert.deepEqual(metadata.alternateName,['حديقة القدس 3','Al Quds 3']);
+    assert.deepEqual(metadata.geo,{'@type':'GeoCoordinates',latitude:24.76433,longitude:46.75814});
+  }
   const unsafe=await readFile(resolve(out,'parks/approved-new/index.html'),'utf8');assert.ok(!unsafe.includes(malicious));assert.ok(unsafe.includes('\\u003c/script>'));
   for(const f of ['seo.js','seo.css','analytics.js'])await copyFile(resolve(root,'site',f),resolve(out,f));
   server=createServer(async(req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;const file=resolve(out,'.'+path+(path.endsWith('/')?'index.html':''));if(!file.startsWith(out)){res.writeHead(404).end();return;}const bytes=await readFile(file);res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8');res.end(bytes);}catch{res.writeHead(404).end();}});

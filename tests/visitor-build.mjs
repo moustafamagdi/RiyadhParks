@@ -67,10 +67,23 @@ try {
   const checkHeader=async()=>{assert.equal(await page.locator('.rp-primary-nav > *').count(),4);assert.ok(await page.locator('header').evaluate(e=>e.getBoundingClientRect().height)<220);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);};
   await mkdir(new URL('artifacts/',import.meta.url),{recursive:true});await page.screenshot({path:fileURLToPath(new URL('artifacts/header-mobile-light.png',import.meta.url))});
   await checkHeader();await page.setViewportSize({width:320,height:844});await checkHeader();await page.setViewportSize({width:390,height:844});
+  for(const name of ['حديقة الغاف','حديقة القدس 3']) {
+    await page.locator('#searchInput').fill(name);
+    await page.getByRole('heading',{name:'حديقة الغاف',exact:true}).waitFor();
+    assert.equal(await page.locator('#parksList article').count(),1);
+    assert.equal(await page.locator('#parksList .park-detail-link').getAttribute('href'),'/parks/amana-375/');
+  }
   await page.locator('#searchInput').fill('Fairouz');await page.getByRole('heading',{name:'حديقة الفيروز',exact:true}).waitFor();
   const firstTile=page.waitForRequest(r=>r.url().includes('arcgisonline.com'));
   await page.locator('#parksList .park-map-btn').first().click();await page.locator('.leaflet-popup-content').waitFor();await firstTile;assert.ok(tiles.length>0);
   await tool(page,'languageToggle');await page.getByRole('heading',{name:'Riyadh Parks Guide',exact:true}).waitFor();
+  for(const name of ['Al Ghaf Park','Al Quds 3']) {
+    await page.locator('#searchInput').fill(name);
+    await page.getByRole('heading',{name:'Al Ghaf Park',exact:true}).waitFor();
+    assert.equal(await page.locator('#parksList article').count(),1);
+    assert.equal(await page.locator('#parksList .park-detail-link').getAttribute('href'),'/en/parks/amana-375/');
+  }
+  await page.locator('#searchInput').fill('Fairouz');
   await tool(page,'themeToggle');assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
   await checkHeader();await page.locator('#presetLocationSelect').selectOption({index:1});await page.locator('[data-mobile-view=list]').click();await page.locator('#nearestBanner').waitFor();
   const nearestContrast=await page.locator('#nearestBanner').evaluate(banner=>{

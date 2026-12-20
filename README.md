@@ -4,6 +4,10 @@
 
 واجهة الزوار الأساسية على `riyadhparks.com`؛ نسخة `www` وواجهة Pages القديمة تحوّلان الزائر بتحويل HTTP 301 مع الحفاظ على المسار والاستعلام. قائمة Cloudflare Bulk Redirects باسم `riyadhparks_canonical` وقاعدة الحساب بنفس الاسم تديران التحويل، دون شمول subdomains أخرى. لوحة الإدارة على `admin.riyadhparks.com` خلف Cloudflare Access بنفس سياسة بريد المالك، والـAPI العام يظل على عنوان Worker. إعدادات DNS وPages وTurnstile تُدار على حساب Cloudflare.
 
+## بدء محادثة تطوير جديدة
+
+ابدأ من الفرع الرئيسي `main` في هذا المستودع، واقرأ [ملف تسليم المشروع](docs/PROJECT-HANDOFF.md) لمعرفة حالة الإنتاج، التشغيل المحلي، وخطوات التحديث الآمن.
+
 ## الظهور في محركات البحث
 
 البناء يولّد دليلًا قابلًا للزحف في `/parks/` و`/en/parks/` وصفحة HTML مستقلة لكل حديقة في اللغتين؛ المحتوى ظاهر دون JavaScript. الصفحات تتضمن canonical وhreflang متبادلة وبيانات Schema.org Park دون تقييمات أو مواعيد منظمة غير مؤكدة. روابط التفاصيل في الخريطة تشير للصفحات المنشورة فقط؛ رابط الرجوع للخريطة يستخدم `?park=ID&lang=ar|en` لفتح الدبوس المطلوب. المظهر محفوظ بين الخريطة والصفحات.
@@ -56,7 +60,9 @@ npm run demo
 
 للاختبارات: اضبط متغير `CHROME` على مسار Chrome، ثم `npm test`.
 
-## نشر Worker أولًا
+## إعداد Worker لبيئة جديدة فقط
+
+لو بتحدّث النسخة الموجودة، اتبع [ضوابط تحديث الإنتاج](docs/PROJECT-HANDOFF.md#production-release-safeguards) بدل خطوات الإنشاء التالية.
 
 1. انسخ `worker/wrangler.example.toml` إلى `worker/wrangler.toml` (مستبعد من Git).
 2. سجّل الدخول: `npx wrangler login`.

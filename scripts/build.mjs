@@ -6,6 +6,7 @@ import {buildSeo} from './seo.mjs';
 import {preparePwa,finishPwa} from './pwa.mjs';
 import {optimizeVisitor} from './visitor-assets.mjs';
 import {homepageCards} from './homepage.mjs';
+import parkSort from '../site/park-sort.cjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const api=process.env.RP_API_BASE||'';
 const key=process.env.RP_SITE_KEY||'';
@@ -16,6 +17,9 @@ if(!preview&&!/^https:\/\/[a-z0-9.-]+$/.test(api)) throw Error('Set RP_API_BASE 
 if(enabled&&(!/^[A-Za-z0-9_-]{1,100}$/.test(key)||!/^https:\/\/[a-z0-9.-]+\/[a-z0-9/_-]+[.]html$/i.test(privacy))) throw Error('Enabling submissions requires RP_SITE_KEY and an HTTPS RP_PRIVACY_URL ending in .html.');
 if(enabled&&!api) throw Error('Submissions require RP_API_BASE.');
 let html=await readFile(resolve(root,'site/index.html'),'utf8');
+const embedded=html.match(/^\s*const INITIAL_PARKS\s*=\s*(\[.*\]);\r?$/m);
+if(!embedded)throw Error('Cannot read the visitor catalogue for homepage ordering.');
+const popularity=parkSort.cataloguePopularity(JSON.parse(embedded[1]));
 const out=resolve(root,'dist');
 await rm(out,{recursive:true,force:true});await mkdir(out);
 html=await optimizeVisitor({html,root,out});
@@ -41,6 +45,7 @@ await copyFile(resolve(root,'site/.well-known/assetlinks.json'),resolve(out,'.we
 for(const file of ['ui.js','ui.css','locale-en.js','maps.js']) await copyFile(resolve(root,'admin',file),resolve(out,file));
 for(const file of ['seo.js','seo.css'])await copyFile(resolve(root,'site',file),resolve(out,file));
 await copyFile(resolve(root,'site/park-facts.cjs'),resolve(out,'park-facts.js'));
+await copyFile(resolve(root,'site/park-sort.cjs'),resolve(out,'park-sort.js'));
 let overlay={};
 if(process.env.RP_SEO_OVERLAY==='true') {
   if(!api)throw Error('SEO overlay requires RP_API_BASE.');
@@ -51,7 +56,7 @@ if(process.env.RP_SEO_OVERLAY==='true') {
 const {parks:seoParks,labels}=await buildSeo({root,out,api,overlay,pwa});
 const listMarker=/(<div id="parksList"[^>]*>)<\/div>/;
 if(!listMarker.test(html))throw Error('Expected the homepage catalogue container.');
-html=html.replace(listMarker,(_,open)=>open+homepageCards(seoParks)+'</div>');
+html=html.replace(listMarker,(_,open)=>open+homepageCards(seoParks,popularity)+'</div>');
 html=html.replace(/(<span id="headerCountBadge"[^>]*>)[^<]*/,`$1${seoParks.length} من ${seoParks.length} حديقة`);
 html=html.replace(/(<span id="resultsSummary"[^>]*>)[^<]*/,`$1عرض ${seoParks.length} حديقة مطابقة`);
 await writeFile(resolve(out,'park-page-ids.js'),`window.RP_SEO_LABELS=new Map(${js(labels)});window.RP_SEO_IDS=new Set(window.RP_SEO_LABELS.keys());`);
@@ -61,5 +66,5 @@ await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),
 console.log(`Built visitor assets only in dist; submissions ${enabled?'enabled':'disabled'}.`);
 
 await writeFile(resolve(out,'offline.html'),`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Offline — Riyadh Parks</title><link rel="stylesheet" href="/seo.css">${pwa.head}</head><body>${pwa.toolbar}<main><h1>أنت غير متصل / You are offline</h1><p>المفضلة والصفحات المحفوظة متاحة. الخريطة والحسابات والإرسال تحتاج اتصالًا.</p><p>Favorites and previously saved pages are available. Maps, accounts and submissions need a connection.</p><a href="/">الدليل / Guide</a></main></body></html>`);
-await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+['app.js','app.css','social.js','navigation.js','ui.js','ui.css','locale-en.js','maps.js','analytics.js','seo.js','seo.css','park-facts.js','park-page-ids.js'].map(file=>'/'+file+'\n  Cache-Control: no-cache\n').join(''));
+await writeFile(resolve(out,'_headers'),(await readFile(resolve(out,'_headers'),'utf8'))+['app.js','app.css','social.js','navigation.js','ui.js','ui.css','locale-en.js','maps.js','analytics.js','seo.js','seo.css','park-facts.js','park-sort.js','park-page-ids.js'].map(file=>'/'+file+'\n  Cache-Control: no-cache\n').join(''));
 await finishPwa({root,out});

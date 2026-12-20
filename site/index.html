@@ -8,6 +8,7 @@
   <script src="/ui.js"></script>
   <script src="/maps.js"></script>
   <script src="/park-facts.js"></script>
+  <script src="/park-sort.js"></script>
   <title>دليل حدائق الرياض العامة — خريطة وفلترة وأقرب حديقة</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -223,6 +224,7 @@
             <div>
               <label for="sortSelect" class="block text-[11px] font-semibold text-slate-500 mb-1">الترتيب</label>
               <select id="sortSelect" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="popular">الأشهر (عدد التقييمات)</option>
                 <option value="rating">الأعلى تقييماً</option>
                 <option value="nearest">الأقرب لموقعي</option>
                 <option value="area">الأكبر مساحة</option>
@@ -376,6 +378,7 @@
       return merged;
     }
 
+    const popularityCounts = window.RPParkSort.cataloguePopularity(INITIAL_PARKS);
     const state = {
       parks: mergeAmanaDataset(INITIAL_PARKS),
       search: '',
@@ -384,7 +387,8 @@
       entryFilter: 'all',
       hoursFilter: 'all',
       selectedFeatures: new Set(),
-      sortBy: 'rating',
+      sortBy: 'popular',
+      manualSort: null,
       userLocation: null,
       pickingLocation: false,
       selectedParkId: null,
@@ -471,7 +475,9 @@
       }));
 
       if (state.sortBy === 'nearest' && state.userLocation) {
-        list.sort((a, b) => a.distance - b.distance);
+        list.sort((a, b) => a.distance - b.distance || window.RPParkSort.comparePopularity(a,b,popularityCounts));
+      } else if (state.sortBy === 'popular' || state.sortBy === 'nearest') {
+        list.sort((a,b)=>window.RPParkSort.comparePopularity(a,b,popularityCounts));
       } else if (state.sortBy === 'rating') {
         list.sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.area || 0) - (a.area || 0));
       } else if (state.sortBy === 'area') {
@@ -860,6 +866,7 @@
     function setUserLocation(lat, lng, label, accuracy=null) {
       state.userLocation = { lat, lng, label };
       state.sortBy = 'nearest';
+      state.manualSort = null;
       state.listLimit = 50;
       document.getElementById('sortSelect').value = 'nearest';
       const nearest = getNearestPark(getFilteredParks({ ignoreBounds: true }));
@@ -931,10 +938,12 @@
     document.getElementById('sortSelect').addEventListener('change', (e) => {
       if (e.target.value === 'nearest' && !state.userLocation) {
         showToast('حدد موقعك أولاً ليتم الترتيب حسب الأقرب.');
-        e.target.value = 'rating';
+        e.target.value = state.sortBy;
         return;
       }
       state.sortBy = e.target.value;
+      state.manualSort = state.sortBy === 'nearest' ? null : state.sortBy;
+      state.listLimit = 50;
       renderAll();
     });
 
@@ -1242,9 +1251,14 @@
       if(['list','map'].includes(remembered.view))state.mobileView=remembered.view;
       if(['free','paid'].includes(remembered.entry))document.querySelector('[data-entry="'+remembered.entry+'"]').click();
       if(remembered.hours==='24h')document.getElementById('hours24Btn').click();
-      if(['rating','nearest','area','name'].includes(remembered.sort)){state.sortBy=remembered.sort;document.getElementById('sortSelect').value=remembered.sort;}
+      // Old sessions saved the default 'rating' and automatic 'nearest' with no location.
+      const manualSort = remembered.manualSort ?? (['area','name'].includes(remembered.sort) ? remembered.sort : null);
+      if (['popular','rating','area','name'].includes(manualSort)) {
+        state.manualSort = state.sortBy = manualSort;
+        document.getElementById('sortSelect').value = manualSort;
+      }
     }
-    window.addEventListener('pagehide',()=>{try{sessionStorage.setItem('rp-explore-v1',JSON.stringify({search:state.search,region:state.region,district:state.district,features:[...state.selectedFeatures],view:state.mobileView,entry:state.entryFilter,hours:state.hoursFilter,sort:state.sortBy}));}catch{}});
+    window.addEventListener('pagehide',()=>{try{sessionStorage.setItem('rp-explore-v1',JSON.stringify({search:state.search,region:state.region,district:state.district,features:[...state.selectedFeatures],view:state.mobileView,entry:state.entryFilter,hours:state.hoursFilter,manualSort:state.manualSort}));}catch{}});
     // Initial render
     populateDistrictSelect();
     if(remembered&&!new URLSearchParams(location.search).has('park')&&[...document.getElementById('districtSelect').options].some(o=>o.value===remembered.district)){state.district=remembered.district;document.getElementById('districtSelect').value=state.district;}

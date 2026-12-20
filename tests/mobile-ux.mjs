@@ -55,6 +55,42 @@ try{
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
   await context.close();
  }
+ // Popularity is the default; locating switches all displayed results to distance.
+ for(const lang of ['ar','en']){
+  const p=await browser.newPage({viewport:{width:390,height:844}});
+  await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());
+  await p.addInitScript(()=>{
+    if(!sessionStorage.getItem('rp-explore-v1'))sessionStorage.setItem('rp-explore-v1',JSON.stringify({sort:'nearest'}));
+    Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok,fail){
+      if(window.testLocationAllowed)ok({coords:{latitude:24.76433,longitude:46.75814,accuracy:400}});
+      else fail({code:1});
+    }}});
+  });
+  await p.goto(origin+'/?lang='+lang);
+  await p.waitForFunction(()=>window.RPParks&&document.documentElement.lang===new URL(location.href).searchParams.get('lang'));
+  const sort=p.locator('#sortSelect'),first=p.locator('#parksList .park-detail-link').first();
+  assert.equal(await sort.inputValue(),'popular','Old automatic nearest cannot restore without a location');
+  assert.equal(await sort.locator('option[value=popular]').textContent(),lang==='en'?'Most popular (review count)':'الأشهر (عدد التقييمات)');
+  assert.ok((await first.getAttribute('href')).endsWith('/parks/king-abdullah-malaz/'));
+  await p.locator('#locateBtn').click();
+  assert.equal(await sort.inputValue(),'popular','Denied location must not replace popularity ordering');
+  await p.locator('#toggleFiltersBtn').click();
+  await sort.selectOption('rating');
+  await sort.selectOption('nearest');
+  assert.equal(await sort.inputValue(),'rating','Unavailable distance sort preserves a manual choice');
+  await p.locator('#toggleFiltersBtn').click();
+  await p.evaluate(()=>{window.testLocationAllowed=true;});
+  await p.locator('#locateBtn').click();
+  assert.equal(await sort.inputValue(),'nearest');
+  assert.ok((await first.getAttribute('href')).endsWith('/parks/amana-375/'),'The synthetic location is at Al Ghaf Park');
+  await p.locator('#searchInput').fill('الغاف');
+  assert.equal(await sort.inputValue(),'nearest','Filtering retains distance order');
+  await p.locator('#clearSearchBtn').click();
+  await p.reload();
+  await p.waitForFunction(()=>!!window.RPParks);
+  assert.equal(await sort.inputValue(),'popular','Automatic distance sort does not survive reloading without coordinates');
+  await p.close();
+ }
  // The compact map card can open the canonical detail page or toggle the existing device-local favorite.
  for(const [width,lang] of [[320,'ar'],[390,'en']]){
   const p=await browser.newPage({viewport:{width,height:780}});

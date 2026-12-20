@@ -1,10 +1,11 @@
 import {escapeHtml as esc} from './seo.mjs';
+import parkSort from '../site/park-sort.cjs';
 
 // The first catalogue page is useful before JavaScript loads, including for
 // crawlers. The interactive renderer replaces it when filters become ready.
 const labels={walking:'مضمار مشي',kids:'ألعاب أطفال',cycling:'مسار دراجات',sports:'ملاعب رياضية',water:'بحيرة / نوافير',restrooms:'دورات مياه',parking:'مواقف سيارات',food:'مقاهي / أكشاك',accessible:'ذوي الإعاقة',fenced:'مسوّرة (بسور)',rubber:'ألعاب ترتان/مطاطية'};
-export function homepageCards(parks){
-  return [...parks].sort((a,b)=>(b.rating||0)-(a.rating||0)||(b.area||0)-(a.area||0)).slice(0,50).map(p=>{
+export function homepageCards(parks,popularity){
+  return [...parks].sort((a,b)=>parkSort.comparePopularity(a,b,popularity)).slice(0,50).map(p=>{
     const details='/parks/'+encodeURIComponent(p.id)+'/',map='https://www.google.com/maps/dir/?api=1&destination='+Number(p.lat)+','+Number(p.lng);
     const features=(p.features||[]).slice(0,3).filter(k=>labels[k]).map(k=>`<span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${esc(labels[k])}</span>`).join('');
     return `<article class="rp-park-card p-3 rounded-xl border transition cursor-pointer border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm">

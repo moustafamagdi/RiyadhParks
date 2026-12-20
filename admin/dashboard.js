@@ -197,6 +197,7 @@ function renderSubmission(sub) {
 
   const actions = el('div', 'flex flex-wrap gap-2 pt-1');
   const approveBtn = el('button', 'inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition');
+  approveBtn.dataset.adminTone='primary';
   approveBtn.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5"></i><span>موافقة ونشر</span>';
   const shownVersion = overlay.version;
   approveBtn.addEventListener('click', () => {
@@ -205,6 +206,7 @@ function renderSubmission(sub) {
     if(confirm('نشر هذه المشاركة الآن؟'))decide(sub.id,'approve',approveBtn,shownVersion,approvedLocation,review);
   });
   const rejectBtn = el('button', 'inline-flex items-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-3.5 py-2 rounded-lg transition');
+  rejectBtn.dataset.adminTone='danger';
   rejectBtn.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i><span>رفض</span>';
   rejectBtn.addEventListener('click', () => decide(sub.id,'reject',rejectBtn,shownVersion));
   actions.appendChild(approveBtn);
@@ -398,6 +400,7 @@ function openEditor(id) {
 
   const actions = el('div', 'flex items-center gap-2 pt-1');
   const saveBtn = el('button', 'inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition');
+  saveBtn.dataset.adminTone='primary';
   saveBtn.innerHTML = '<i data-lucide="save" class="w-3.5 h-3.5"></i><span>حفظ التعديلات</span>';
   saveBtn.addEventListener('click', async () => {
     if (!Object.keys(edited).length) { toast('لا تغييرات للحفظ'); return; }
@@ -460,6 +463,7 @@ async function loadHistory() {
     row.append(tx,snapshot);
     if (['park-edit', 'park-add', 'submission-approve'].includes(e.kind) && !e.reverted && ![e.before,e.after].some(x=>JSON.stringify(x)?.includes('‹محذوف›'))) {
       const rb = el('button', 'inline-flex items-center gap-1 text-[11px] font-bold text-red-600 border border-red-200 hover:bg-red-50 px-2.5 py-1.5 rounded-lg transition shrink-0');
+      rb.dataset.adminTone='warning';
       rb.innerHTML = '<i data-lucide="undo-2" class="w-3 h-3"></i><span>تراجع</span>';
       rb.addEventListener('click', async () => {
         if (!confirm('التراجع عن هذا التغيير المنشور؟')) return;
@@ -492,7 +496,7 @@ function addExtraOwnerTools() {
   const region=el('select','border rounded p-2');region.setAttribute('aria-label','منطقة الحديقة الجديدة');
   for(const r of ['وسط الرياض','شمال الرياض','جنوب الرياض','شرق الرياض','غرب الرياض'])region.append(new Option(r,r));create.append(region);
   const lat=input(create,'عرض الحديقة الجديدة','number'),lng=input(create,'طول الحديقة الجديدة','number');
-  const save=button(create,'إضافة الحديقة مباشرةً');
+  const save=button(create,'إضافة الحديقة مباشرةً');save.dataset.adminTone='primary';save.dataset.adminAction='add';
   create.onsubmit=async e=>{e.preventDefault();if(!confirm('إضافة هذه الحديقة مباشرة؟'))return;save.disabled=true;try{await api('/api/admin/parks',{method:'POST',body:JSON.stringify({park:{name:name.value,district:district.value,region:region.value,lat:Number(lat.value),lng:Number(lng.value)}})});create.reset();toast('تمت إضافة الحديقة مباشرة');await refreshAll();}catch{toast('تعذرت الإضافة. راجع اسم الحديقة والإحداثيات.');}finally{save.disabled=false;}};
   const redact=box('طلبات الخصوصية: تنقيح سجل حديقة',document.getElementById('tab-history'));
   redact.append(el('p','text-xs','صحّح النص المنشور أولًا في تبويب تعديل الحدائق. التنقيح يزيل النص المطابق من السجل النشط لهذه الحديقة، وليس من نسخ الاستعادة فورًا.'));
@@ -500,7 +504,7 @@ function addExtraOwnerTools() {
   const field=el('select','border rounded p-2');field.setAttribute('aria-label','الحقل الذي صُحّح');
   for(const k of ['name','district','hoursText','feeText','description','mapUrl'])field.append(new Option(FIELD_LABELS[k],k));redact.append(field);
   const value=input(redact,'النص المطابق المراد تنقيحه');value.maxLength=200;
-  const apply=button(redact,'تنقيح السجل النشط');
+  const apply=button(redact,'تنقيح السجل النشط');apply.dataset.adminTone='danger';apply.dataset.adminAction='redact';
   redact.onsubmit=async e=>{e.preventDefault();if(!confirm('تنقيح النص المطابق من السجل النشط؟'))return;apply.disabled=true;try{const r=await api('/api/admin/parks/'+encodeURIComponent(id.value.trim())+'/redact',{method:'POST',body:JSON.stringify({field:field.value,value:value.value})});redact.reset();toast('السجلات المنقّحة: '+r.redactedRows);await loadHistory();}catch(err){toast(err.message==='still_present'?'صحّح النص الموجود في الحديقة أولًا.':'تعذر التنقيح. راجع المعرّف والنص.');}finally{apply.disabled=false;}};
 }
 
@@ -585,6 +589,7 @@ function selectTab(name) {
     const note=el('p','text-xs my-2','استخدم مرجع المشاركة بعد التحقق من حق مقدم الطلب. الحذف من النظام النشط، ولا يمحو نسخ الاستعادة فورًا.');
     const ref=el('input','border rounded p-2 text-sm');ref.setAttribute('aria-label','مرجع المشاركة');ref.dir='ltr';
     const erase=el('button','border rounded p-2 text-sm','حذف التقييم');
+    erase.dataset.adminTone='danger';erase.dataset.adminAction='delete';
     erase.onclick=async()=>{const id=ref.value.trim();if(!id||!confirm('حذف التقييم من النظام النشط؟'))return;erase.disabled=true;try{await api('/api/admin/reviews/erase',{method:'POST',body:JSON.stringify({id})});ref.value='';toast('تم الحذف من النظام النشط');await refreshAll();} catch{toast('تعذر الحذف. راجع المرجع.');} finally{erase.disabled=false;}};
     portal.append(note,ref,erase);document.getElementById('tab-history').prepend(portal);
   }

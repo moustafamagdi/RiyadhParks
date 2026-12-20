@@ -4,6 +4,7 @@ function adminLocationPicker(initial, onChange) {
   const wrap = document.createElement('div'); wrap.className = 'sm:col-span-2 space-y-2';
   const toggle = document.createElement('button'); toggle.type = 'button';
   toggle.className = 'border border-emerald-600 text-emerald-700 rounded-lg px-3 py-2 text-xs font-bold';
+  toggle.dataset.adminAction='pin';
   toggle.textContent = 'تعديل موقع الحديقة على الخريطة'; wrap.append(toggle);
   let map;
   toggle.onclick = () => {
@@ -14,7 +15,7 @@ function adminLocationPicker(initial, onChange) {
     box.setAttribute('role','region'); box.setAttribute('aria-label','خريطة تعديل مكان الحديقة');
     const status = document.createElement('p'); status.className='text-xs text-slate-600'; status.setAttribute('role','status');
     const center = document.createElement('button'); center.type='button'; center.className=toggle.className; center.textContent='وضع الدبوس في منتصف الخريطة';
-    const reset = document.createElement('button'); reset.type='button'; reset.className=toggle.className; reset.textContent='استعادة الموقع الأصلي';
+    const reset = document.createElement('button'); reset.type='button'; reset.className=toggle.className; reset.textContent='استعادة الموقع الأصلي';reset.dataset.adminAction='reset';center.dataset.adminAction='pin';
     wrap.append(help,box,center,reset,status);
     if (!window.L) { status.textContent='تعذر تحميل الخريطة. أعد تحميل الصفحة.'; return; }
     map=L.map(box,{center:[initial.lat,initial.lng],zoom:16,scrollWheelZoom:false,maxBounds:[[23.9,46],[25.3,47.6]],maxBoundsViscosity:1});

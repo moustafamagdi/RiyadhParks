@@ -37,6 +37,7 @@
 الترتيب|Sort by
 الأقرب|Nearest
 الأقرب لموقعي|Nearest to me
+الأشهر (عدد التقييمات)|Most popular (review count)
 الأعلى تقييماً|Highest rated
 الأكبر مساحة|Largest area
 أبجدياً|Alphabetical

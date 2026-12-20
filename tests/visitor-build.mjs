@@ -33,6 +33,7 @@ try {
   await noJs.goto(origin);assert.equal(await noJs.locator('#parksList article').count(),50,'Homepage must contain real park content without JavaScript');
   assert.equal(await noJs.locator('link[rel=canonical]').getAttribute('href'),'https://riyadhparks.com/');
   const firstPark=await noJs.locator('#parksList h2').first().innerText();
+  assert.equal(await noJs.locator('#parksList .park-detail-link').first().getAttribute('href'),'/parks/king-abdullah-malaz/','Static cards already use popularity order without JavaScript');
   await noJs.locator('#parksList .park-detail-link').first().click();assert.equal(await noJs.locator('main h1').innerText(),firstPark);await noJs.close();
   const cold=await browser.newPage({viewport:{width:390,height:844}});
   await cold.addInitScript(()=>{window.testShifts=[];new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.testShifts.push({value:e.value,sources:e.sources.map(s=>({node:s.node?.id||s.node?.tagName,from:s.previousRect.toJSON(),to:s.currentRect.toJSON()}))});}).observe({type:'layout-shift',buffered:true});});

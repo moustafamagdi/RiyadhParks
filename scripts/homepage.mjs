@@ -13,5 +13,5 @@ export function homepageCards(parks){
       <div class="flex flex-wrap gap-1 mt-2.5">${features}</div>
       <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100"><a href="/?park=${encodeURIComponent(p.id)}" class="park-map-btn text-[11px] font-semibold text-emerald-700 py-1">عرض على الخريطة</a><a aria-label="تفاصيل الحديقة: ${esc(p.name)}" class="park-detail-link text-[11px] font-semibold text-emerald-700 py-1" href="${details}">تفاصيل الحديقة</a><a href="${esc(map)}" data-analytics-park="${esc(p.id)}" aria-label="الاتجاهات إلى ${esc(p.name)}" target="_blank" rel="noopener noreferrer" class="park-dir-link inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-emerald-700"><i data-lucide="external-link" class="w-3 h-3"></i><span>الاتجاهات</span></a></div>
     </article>`;
-  }).join('')+'<a class="block text-center py-2.5 text-sm font-semibold text-emerald-700" href="/parks/">تصفح كل حدائق الرياض حسب الحي</a>';
+  }).join('')+'<a class="rp-action-link block text-center py-2.5 text-sm font-semibold text-emerald-700" href="/parks/">تصفح كل حدائق الرياض حسب الحي</a>';
 }

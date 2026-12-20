@@ -184,3 +184,34 @@ html[data-theme=dark] .rp-app-dialog .rp-app-favorite-actions :focus-visible{out
 .rp-app-dialog .rp-app-favorite-detail:hover{text-decoration:underline}
 .rp-app-dialog .rp-app-favorite-detail:focus-visible::after{outline:2px solid currentColor;outline-offset:-2px}
 .rp-app-favorite-actions :is(a,button){position:relative;z-index:2}
+/* Shared action styling for visitor pages and app screens. Keep anchors semantic. */
+:root{--rp-action-bg:#fff;--rp-action-ink:#205443;--rp-action-border:#9aafa5;--rp-action-hover:#ecfdf5;--rp-action-accent:#047857}
+html[data-theme=dark]{--rp-action-bg:#172235;--rp-action-ink:#b6efd7;--rp-action-border:#647d77;--rp-action-hover:#233e3b;--rp-action-accent:#6ee7b7}
+:is(.rp-app-dialog,.rp-community-panel) a[href]:not(#rpExplore):not(.rp-app-favorite-map):not([href*="openstreetmap.org/copyright"]),:is(.park-map-btn,.park-detail-link,.park-dir-link),footer a[href],.rp-detail-actions a,main a[href*="action="],.rp-settings-content>a[href],.breadcrumb a,.districts a,main>section>ul a,.rp-action-link{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--rp-action-border);border-radius:10px;background:var(--rp-action-bg);color:var(--rp-action-ink);font:600 13px/1.5 system-ui;text-align:center;text-decoration:none;vertical-align:middle;overflow-wrap:anywhere;box-sizing:border-box;cursor:pointer
+}
+:is(.rp-app-dialog,.rp-community-panel) a[href]:not(#rpExplore):not(.rp-app-favorite-map):not([href*="openstreetmap.org/copyright"]):hover,:is(.park-map-btn,.park-detail-link,.park-dir-link):hover,footer a[href]:hover,.rp-detail-actions a:not(.primary):hover,main a[href*="action="]:hover,.districts a:hover{background:var(--rp-action-hover);text-decoration:none}
+:is(.rp-app-dialog,.rp-community-panel) button:not(.rp-app-close),.rp-popup-action,:is(.park-map-btn,.park-detail-link,.park-dir-link),[data-rp-action]{min-height:44px;border-radius:10px;font-weight:600;line-height:1.5}
+:is(.park-map-btn,.park-detail-link,.park-dir-link){flex:1;min-width:0;padding:8px 5px;font-size:11px}
+:is(.rp-app-dialog,.rp-community-panel) button:not(.rp-app-primary):not(.rp-app-danger):not(.rp-app-close):not([aria-pressed=true]):hover{background:var(--rp-action-hover)}
+:is(.rp-app-dialog,.rp-community-panel) .rp-app-primary,.rp-detail-actions a.primary{background:#047857;border-color:#047857;color:#fff}
+:is(.rp-app-dialog,.rp-community-panel) .rp-app-danger{background:#fff1f2;border-color:#be123c;color:#9f1239}
+html[data-theme=dark] :is(.rp-app-dialog,.rp-community-panel) .rp-app-danger{background:#452331;color:#fecdd3;border-color:#fb7185}
+:is(.rp-app-dialog,.rp-community-panel) a[href]:focus-visible,footer a[href]:focus-visible,:is(.park-map-btn,.park-detail-link,.park-dir-link):focus-visible,main a[href*="action="]:focus-visible{outline:3px solid var(--rp-action-accent);outline-offset:3px}
+footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}footer p{flex-basis:100%}
+.rp-app-content>.rp-app-secondary,.rp-app-content>a[href]{margin-inline-end:8px}.rp-app-favorite :is(a,button){margin-inline-end:6px;margin-block:4px}
+/* Icons accompany labels; no icon-only replacement for important actions. */
+:is([data-rp-action=correction],a[href*="action=correction"],.park-map-btn,.park-detail-link,.park-dir-link,.rp-popup-directions,a[href*="google.com/maps"],a[href^="/privacy"],[data-rp-action=review],a[href*="action=review"])::before{content:'';display:inline-block;flex:none;width:16px;height:16px;background:currentColor;mask:var(--rp-action-icon) center/contain no-repeat}
+:is([data-rp-action=correction],a[href*="action=correction"]){--rp-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m16 3 5 5L8 21H3v-5ZM14 5l5 5'/%3E%3C/svg%3E")}
+:is(.park-map-btn,.park-dir-link,.rp-popup-directions,a[href*="google.com/maps"]){--rp-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='m12 2 10 10-10 10L2 12ZM8 15v-4h7m-3-3 3 3-3 3'/%3E%3C/svg%3E")}
+.park-detail-link{--rp-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M5 3h14v18H5ZM8 8h8M8 12h8M8 16h5'/%3E%3C/svg%3E")}
+:is([data-rp-action=review],a[href*="action=review"]){--rp-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='m12 3 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z'/%3E%3C/svg%3E")}
+a[href^="/privacy"]{--rp-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='m12 2 8 3v7c0 5-8 10-8 10S4 17 4 12V5ZM8 12l3 3 5-6'/%3E%3C/svg%3E")}
+.park-dir-link :is(i,svg){display:none}
+@media(max-width:639px){:is(.park-map-btn,.park-detail-link,.park-dir-link){flex-direction:column;gap:4px}.rp-social-actions{gap:8px}.rp-social-actions>*{min-width:0}footer a[href]{font-size:12px}}
+
+[data-rp-action=read]{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--rp-action-border);background:var(--rp-action-bg);color:var(--rp-action-ink);font:600 13px/1.5 system-ui;cursor:pointer}[data-rp-action=read]:hover{background:var(--rp-action-hover)}
+
+
+.park-map-btn{--rp-action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z'/%3E%3Ccircle cx='12' cy='10' r='3' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E")}
+

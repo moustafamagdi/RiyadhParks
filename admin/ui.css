@@ -52,3 +52,5 @@ html[data-theme=dark] .leaflet-container a{color:#a7f3d0}
 .rp-analytics-table :is(th,td){padding:10px 6px;border-bottom:1px solid #cbd5e1;text-align:start;vertical-align:top}
 .rp-analytics-table th{font-weight:700}
 html[data-theme=dark] .rp-analytics-table :is(th,td){border-color:#344963}
+/* Public information pages use the same outlined action treatment. */
+.rp-info-page main a[href]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;max-width:100%;padding:8px 12px;margin-block:4px;border:1px solid #9aafa5;border-radius:10px;background:#fff;color:#205443;font:600 13px/1.5 system-ui;text-decoration:none;vertical-align:middle;overflow-wrap:anywhere;box-sizing:border-box}.rp-info-page main a[href]:hover{background:#ecfdf5}.rp-info-page main a[href]:focus-visible{outline:3px solid #047857;outline-offset:3px}html[data-theme=dark] .rp-info-page main a[href]{background:#172235;color:#b6efd7;border-color:#647d77}html[data-theme=dark] .rp-info-page main a[href]:hover{background:#233e3b}

@@ -30,7 +30,7 @@ if(!html.includes('class="rp-header-tools"'))throw Error('Visitor header control
 const canonicalHead=path=>`<link rel="canonical" href="https://riyadhparks.com${path}">`;
 html=html.replace('</head>',canonicalHead('/')+'</head>');
 html=html.replace('</head>','<meta name="description" content="دليل حدائق الرياض: ابحث حسب الحي والمرافق، واستكشف الحدائق على الخريطة واعثر على حديقة قريبة ومعلومات الزيارة والاتجاهات."><meta property="og:title" content="دليل حدائق الرياض"><meta property="og:description" content="اكتشف حدائق الرياض حسب الحي والمرافق مع خريطة تفاعلية واتجاهات الزيارة."><meta property="og:url" content="https://riyadhparks.com/"><meta property="og:type" content="website"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"دليل حدائق الرياض","alternateName":"Riyadh Parks Guide","url":"https://riyadhparks.com/","inLanguage":["ar","en"]}</script></head>');
-html=html.replace('</body>','<footer style="text-align:center;padding:16px"><a href="/parks/">دليل الحدائق حسب الحي</a> · <a href="/en/parks/" lang="en">Park directory in English</a> · <a href="/privacy.html">إشعار الخصوصية والتواصل</a></footer></body>');
+html=html.replace('</body>','<footer style="text-align:center;padding:16px"><a href="/parks/">دليل الحدائق حسب الحي</a> <a href="/en/parks/" lang="en">Park directory in English</a> <a href="/privacy.html">إشعار الخصوصية والتواصل</a></footer></body>');
 await copyFile(resolve(root,'site/community.js'),resolve(out,'community.js'));
 await copyFile(resolve(root,'site/analytics.js'),resolve(out,'analytics.js'));
 const privacyHtml=await readFile(resolve(root,'site/privacy.html'),'utf8');

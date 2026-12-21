@@ -108,8 +108,9 @@ export async function handleMemberRequest(request,env,{verifyVisitor,createSubmi
       if(member)return fail('already_signed_in',409);
       if(identity){const session=await newSession(env,identity.member_id);await session.statement.run();return reply({ok:true},200,[cookie(SESSION,session.token,30*86400),cookie(GOOGLE_FLOW,'',0)]);}
       if(!(await limited(request,env,hashIp,'register',3,DAY)))return fail('rate_limited',429);
-      const id=crypto.randomUUID(),session=await newSession(env,id);
-      await env.DB.batch([env.DB.prepare('INSERT INTO members(id,alias,created_at) VALUES(?,?,?)').bind(id,'Explorer',Date.now()),env.DB.prepare('INSERT INTO member_google_identities(subject,member_id) VALUES(?,?)').bind(subject,id),session.statement]);
+      const id=crypto.randomUUID(),session=await newSession(env,id),visible=body.publicNickname===true;
+      const alias=visible?'Explorer '+Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>String.fromCharCode(97+n%26)).join(''):'Explorer';
+      await env.DB.batch([env.DB.prepare('INSERT INTO members(id,alias,created_at,leaderboard_visible) VALUES(?,?,?,?)').bind(id,alias,Date.now(),visible?1:0),env.DB.prepare('INSERT INTO member_google_identities(subject,member_id) VALUES(?,?)').bind(subject,id),session.statement]);
       return reply({ok:true},200,[cookie(SESSION,session.token,30*86400),cookie(GOOGLE_FLOW,'',0)]);
     }catch{return fail('invalid_google',401);}
   }

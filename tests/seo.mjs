@@ -17,6 +17,12 @@ try {
   const result=await buildSeo({root,out,api:'https://approved.example.invalid',overlay:fixture});
   assert.equal(result.parks.length,base.length+1);
   const sitemap=await readFile(resolve(out,'sitemap.xml'),'utf8');
+  const redirects=await readFile(resolve(out,'_redirects'),'utf8');
+  assert.equal(redirects,'/en /en/parks/ 301\n/en/ /en/parks/ 301\n');
+  assert.ok(!sitemap.includes('<loc>https://riyadhparks.com/en</loc>'));
+  assert.ok(!sitemap.includes('<loc>https://riyadhparks.com/en/</loc>'));
+  const directory=await readFile(resolve(out,'en/parks/index.html'),'utf8');
+  assert.ok(directory.includes('rel="canonical" href="https://riyadhparks.com/en/parks/"'));
   const urls=[...sitemap.matchAll(/<loc>https:\/\/riyadhparks\.com([^<]*)<\/loc>/g)].map(m=>m[1]);
   assert.equal(urls.length,(base.length+1)*2+3);assert.equal(new Set(urls).size,urls.length);
   for(const path of result.urls){const html=await readFile(resolve(out,path.slice(1),'index.html'),'utf8');assert.ok(html.includes(`rel="canonical" href="https://riyadhparks.com${path}"`));assert.ok(html.includes('hreflang="ar"'));assert.ok(html.includes('hreflang="en"'));assert.match(html,/<h1(?: [^>]*)?>.+?<\/h1>/);}

@@ -17,7 +17,7 @@
   const contribute=document.getElementById('communityBtn');if(contribute)content.prepend(contribute);
   if(!header.classList.contains('rp-site-header')){const links=header.querySelector('nav:not(.rp-app-tools)');if(links)content.append(links);header.classList.add('rp-simple-header');}
   const leaderboard=document.getElementById('rpLeaderboard');if(leaderboard)content.append(leaderboard);
-  more.onclick=()=>settings.showModal();close.onclick=()=>settings.close();settings.addEventListener('close',()=>more.focus());
+  more.onclick=()=>settings.showModal();close.onclick=()=>settings.close();settings.addEventListener('close',()=>{if(document.activeElement===document.body)more.focus();});
   content.addEventListener('click',e=>{if(e.target.closest('#communityBtn,#rpShare,#rpLeaderboard'))settings.close();},true);
   const nav=document.querySelector('.rp-primary-nav')||make('nav','rp-primary-nav');nav.setAttribute('data-original-content','');
   const explore=make('a','');explore.href=en()?'/?lang=en':'/';explore.id='rpExplore';nav.append(explore);

@@ -6,10 +6,11 @@ const FIELD_LABELS = {
   name: 'الاسم', district: 'الحي', region: 'المنطقة', lat: 'خط العرض', lng: 'خط الطول',
   hours24: 'مفتوحة 24 ساعة', hoursText: 'المواعيد', isFree: 'الدخول مجاني', feeText: 'الرسوم',
   familyFriendly: 'مناسبة للعائلات', features: 'المميزات', description: 'الوصف',
-  mapUrl: 'رابط الخريطة', fenced: 'مسوّرة', surface: 'أرضية الألعاب',
+  mapUrl: 'رابط الخريطة', fenced: 'مسوّرة', shade: 'مظلة الألعاب', surface: 'أرضية الألعاب',
   nameEn:'الاسم بالإنجليزية',districtEn:'الحي بالإنجليزية',descriptionEn:'الوصف بالإنجليزية',hoursTextEn:'المواعيد بالإنجليزية',feeTextEn:'الرسوم بالإنجليزية'
 };
 const FEATURE_LABELS = { walking:'مضمار مشي', kids:'ألعاب أطفال', cycling:'مسار دراجات', sports:'ملاعب رياضية', water:'بحيرة / نوافير', restrooms:'دورات مياه', parking:'مواقف سيارات', food:'مقاهي / أكشاك', accessible:'ذوي الإعاقة', fenced:'مسوّرة (بسور)', rubber:'ألعاب ترتان/مطاطية' };
+const SHADE_LABELS={"present": "توجد مظلة (التغطية غير محددة)", "full": "مظلة تغطي كل الألعاب", "partial": "مظلة تغطي بعض الألعاب", "none": "ألعاب بلا مظلة"};
 const SURFACE_LABELS = { sand: 'رملية', rubber: 'ترتان/مطاطية' };
 const EDITABLE = Object.keys(FIELD_LABELS);
 
@@ -18,8 +19,8 @@ let baseById = new Map();
 let overlay = { overrides: {}, addedParks: [], visitorReviews: {}, visitorRatings: {} };
 let queue = [];
 let visitGroups=new Map();
-const VISIT_LABELS={surface:'ما نوع أرضية الألعاب؟',restrooms:'هل توجد دورات مياه؟',fenced:'هل الحديقة مسوّرة؟',kids:'هل توجد منطقة ألعاب أطفال؟',walking:'هل يوجد ممشى؟',parking:'هل توجد مواقف سيارات للحديقة؟'};
-const VISIT_ANSWERS={rubber:'ترتان/مطاطية',sand:'رملية',yes:'نعم',no:'لا'};
+const VISIT_LABELS={shade:'هل توجد مظلة فوق ألعاب الأطفال؟',surface:'ما نوع أرضية الألعاب؟',restrooms:'هل توجد دورات مياه؟',fenced:'هل الحديقة مسوّرة؟',kids:'هل توجد منطقة ألعاب أطفال؟',walking:'هل يوجد ممشى؟',parking:'هل توجد مواقف سيارات للحديقة؟'};
+const VISIT_ANSWERS={...SHADE_LABELS,rubber:'ترتان/مطاطية',sand:'رملية',yes:'نعم',no:'لا'};
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -51,6 +52,7 @@ function fmtVal(k, v) {
   if (v === null || v === undefined || v === '') return '—';
   if (k === 'features') return v.map(f => FEATURE_LABELS[f] || f).join('، ') || '—';
   if (typeof v === 'boolean') return v ? 'نعم' : 'لا';
+  if (k === 'shade') return SHADE_LABELS[v] || v;
   if (k === 'surface') return SURFACE_LABELS[v] || v;
   return String(v);
 }
@@ -116,7 +118,7 @@ async function loadQueue() {
 }
 
 
-function visitProposalFields(park,visit){const feature=visit.question==='surface'?'rubber':visit.question,on=visit.question==='surface'?visit.answer==='rubber':visit.answer==='yes',fields={features:(park?.features||[]).filter(f=>f!==feature)};if(on)fields.features.push(feature);if(visit.question==='surface')fields.surface=visit.answer;if(visit.question==='fenced')fields.fenced=on;return fields;}
+function visitProposalFields(park,visit){if(visit.question==='shade')return {shade:visit.answer};const feature=visit.question==='surface'?'rubber':visit.question,on=visit.question==='surface'?visit.answer==='rubber':visit.answer==='yes',fields={features:(park?.features||[]).filter(f=>f!==feature)};if(on)fields.features.push(feature);if(visit.question==='surface')fields.surface=visit.answer;if(visit.question==='fenced')fields.fenced=on;return fields;}
 function renderVisitSummary(groups){
  visitGroups=new Map(groups.map(g=>[g.parkId+':'+g.question,g]));const box=document.getElementById('visitAnswersSummary');box.replaceChildren();if(!groups.length)return;
  box.append(el('h2','font-bold text-slate-900','إجابات زيارات الحدائق'),el('p','text-xs text-slate-600','آخر 90 يومًا، آخر إجابة لكل حساب وسؤال. تشمل الإجابات المعلقة والمعتمدة، وليست إثبات زيارة. لا تتغير البيانات دون موافقتك.'));
@@ -354,6 +356,14 @@ function openEditor(id) {
   surface.addEventListener('change',()=>{const v=surface.value||null; if(v!==(eff.surface??null)) edited.surface=v; else delete edited.surface;});
   const surfaceLabel=el('label','block'); surfaceLabel.append(el('span','block text-[11px] font-bold text-slate-500 mb-1',FIELD_LABELS.surface),surface);
   form.appendChild(surfaceLabel);
+  const shade=el('select','w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
+  for (const [v,label] of [['','غير مؤكدة'],...Object.entries(SHADE_LABELS)]) {
+    const item=el('option','',label); item.value=v; shade.appendChild(item);
+  }
+  shade.value=eff.shade || '';
+  shade.addEventListener('change',()=>{const v=shade.value||null; if(v!==(eff.shade??null)) edited.shade=v; else delete edited.shade;});
+  const shadeLabel=el('label','block'); shadeLabel.append(el('span','block text-[11px] font-bold text-slate-500 mb-1',FIELD_LABELS.shade),shade);
+  form.appendChild(shadeLabel);
 
   const featWrap = el('div', 'sm:col-span-2');
   featWrap.appendChild(el('span', 'block text-[11px] font-bold text-slate-500 mb-1.5', FIELD_LABELS.features));

@@ -19,8 +19,8 @@
   facts.forEach((v,i)=>{const e=document.querySelector('[data-park-fact="'+i+'"]');if(e)e.textContent=v;});
   const features={walking:['مسارات مشي','Walking paths'],kids:['ألعاب أطفال','Playground'],cycling:['مسار دراجات','Cycling path'],sports:['ملاعب رياضية','Sports courts'],water:['بحيرة أو نوافير','Lake or fountains'],restrooms:['دورات مياه','Restrooms'],parking:['مواقف سيارات','Parking'],food:['مقاهٍ أو أكشاك','Cafés or kiosks'],accessible:['مهيأة لذوي الإعاقة','Accessible'],...window.RPFacilityFacts.labels};
   const list=document.getElementById('rpDetailFeatures');if(list){list.replaceChildren();
-   const {amenities,fence,surface}=window.RPFacilityFacts.read(park);
-   for(const key of [...amenities,fence,surface]){if(!Object.hasOwn(features,key))continue;const li=document.createElement('li');li.textContent=features[key][en?1:0];list.append(li);}}
+   const {amenities,fence,surface,shade}=window.RPFacilityFacts.read(park);
+   for(const key of [...amenities,fence,surface,shade]){if(!Object.hasOwn(features,key))continue;const li=document.createElement('li');li.textContent=features[key][en?1:0];list.append(li);}}
   const dir=document.querySelector('.actions .primary');if(dir)dir.href='https://www.google.com/maps/dir/?api=1&destination='+Number(park.lat)+','+Number(park.lng);
   if(status)status.textContent=en?'Latest approved information loaded.':'تم تحميل أحدث المعلومات المعتمدة.';
  }catch{if(status)status.textContent=en?'Showing the saved directory version; updates are currently unavailable.':'تُعرض نسخة الدليل المحفوظة؛ تعذر جلب التحديثات حاليًا.';}

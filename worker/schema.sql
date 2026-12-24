@@ -134,8 +134,8 @@ CREATE TABLE IF NOT EXISTS visit_answers (
   submission_id TEXT PRIMARY KEY REFERENCES submissions(id) ON DELETE CASCADE,
   member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
   park_id TEXT NOT NULL,
-  question TEXT NOT NULL CHECK(question IN ('surface','restrooms','fenced','kids','walking','parking')),
-  answer TEXT NOT NULL CHECK(answer IN ('sand','rubber','yes','no')),
+  question TEXT NOT NULL CHECK(question IN ('surface','restrooms','fenced','kids','walking','parking','shade')),
+  answer TEXT NOT NULL CHECK((question='shade' AND answer IN ('present','full','partial','none')) OR (question<>'shade' AND answer IN ('sand','rubber','yes','no'))),
   period TEXT NOT NULL,
   submitted_at TEXT NOT NULL,
   UNIQUE(member_id,park_id,question,period)

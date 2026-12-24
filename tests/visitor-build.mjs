@@ -105,7 +105,7 @@ try {
   // The same approved facts must win in the card, map popup and facility filters.
   const factsPage=await browser.newPage({viewport:{width:390,height:844}});
   await factsPage.route(/arcgisonline|overpass|openstreetmap/,r=>r.abort());
-  await factsPage.route('**/api/public/overlay',r=>r.fulfill({json:{ok:true,overrides:{'amana-375':{fenced:false,surface:'rubber',features:['fenced','restrooms']}},addedParks:[]}}));
+  await factsPage.route('**/api/public/overlay',r=>r.fulfill({json:{ok:true,overrides:{'amana-375':{fenced:false,shade:'present',surface:'rubber',features:['fenced','restrooms']}},addedParks:[]}}));
   await factsPage.goto(origin+'/?lang=ar');
   await factsPage.locator('#searchInput').fill('الغاف');
   const cards=factsPage.locator('#parksList article');
@@ -117,6 +117,8 @@ try {
   assert.equal(await cards.count(),0,'Explicit no fence must not match a stale positive tag');
   await factsPage.locator('#resetFiltersQuickBtn').click();
   await factsPage.locator('#featureChips').getByRole('button',{name:'ألعاب ترتان/مطاطية',exact:true}).click();
+  await factsPage.locator('#featureChips').getByRole('button',{name:'ألعاب بمظلة',exact:true}).click();
+  assert.match(await cards.first().innerText(),/توجد مظلة/);
   assert.equal(await cards.count(),1,'Approved rubber must match even without its legacy tag');
   await cards.locator('.park-map-btn').click();
   const samePopup=factsPage.locator('.leaflet-popup:not([hidden]) .leaflet-popup-content');

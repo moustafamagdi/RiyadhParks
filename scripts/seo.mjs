@@ -58,8 +58,8 @@ export async function buildSeo({root,out,api,overlay={},pwa={head:"",toolbar:""}
       const description=display(p,en,'description'),path=urlFor(p,en),alternate={ar:urlFor(p,false),en:urlFor(p,true)};
       const title=en?`${name} — ${district}, Riyadh | Riyadh Parks Guide`:`${name} — ${district} | دليل حدائق الرياض`;
       const meta=(en?`${name} in ${district}, Riyadh. ${description}`:`${name} في ${district} بالرياض. ${description}`).slice(0,165);
-      const {amenities,fence,surface}=parkFacts.read(p);
-      const features=[...amenities,fence,surface].filter(k=>Object.hasOwn(featureNames,k));
+      const {amenities,fence,surface,shade}=parkFacts.read(p);
+      const features=[...amenities,fence,surface,shade].filter(k=>Object.hasOwn(featureNames,k));
       const facts=[[en?'District':'الحي',district],[en?'Area':'المنطقة',region],[en?'Admission':'الدخول',display(p,en,'feeText')||(p.isFree?(en?'Free entry':'دخول مجاني'):(en?'Check admission fees':'تحقق من رسوم الدخول'))],[en?'Opening information':'معلومات المواعيد',p.hours24?(en?'Listed as open 24 hours; confirm before visiting':'مسجلة كمفتوحة 24 ساعة؛ تحقق قبل الزيارة'):display(p,en,'hoursText')]];
       const map=`https://www.google.com/maps/dir/?api=1&destination=${Number(p.lat)},${Number(p.lng)}`;
       const nearby=parks.filter(n=>n.id!==p.id&&n.district===p.district).slice(0,6);

@@ -262,7 +262,7 @@
     if(!currentParkId)form.append(field('ابحث لاختيار الحديقة',parkSearch));form.appendChild(field('الحديقة', sel));
 
     const fieldSel = el('select', 'w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
-    const editable=[['isFree','الدخول مجاني؟'],['feeSar','رسوم الدخول بالريال'],['hours24','مفتوحة 24 ساعة؟'],['fenced','مسوّرة؟'],['surface','أرضية الألعاب']];
+    const editable=[['isFree','الدخول مجاني؟'],['feeSar','رسوم الدخول بالريال'],['hours24','مفتوحة 24 ساعة؟'],['fenced','مسوّرة؟'],['surface','أرضية الألعاب'],['shade','مظلة الألعاب']];
     if(nameCorrectionsEnabled)editable.unshift(['name','تصحيح اسم الحديقة']);
     for (const [k, label] of editable) {
       const o = el('option', '', label); o.value = k; fieldSel.appendChild(o);
@@ -287,11 +287,11 @@
       } else if (k==='feeSar') { input=textIn('', 'number'); input.min='1';input.max='500';input.step='1';input.required=true; }
       else {
         input=el('select','w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm');
-        const options=k==='surface'?[['sand','رملية'],['rubber','ترتان/مطاطية']]:[['true','نعم'],['false','لا']];
+        const options=k==='shade'?[["present", "توجد مظلة (التغطية غير محددة)"], ["full", "مظلة تغطي كل الألعاب"], ["partial", "مظلة تغطي بعض الألعاب"], ["none", "ألعاب بلا مظلة"]]:k==='surface'?[['sand','رملية'],['rubber','ترتان/مطاطية']]:[['true','نعم'],['false','لا']];
         input.append(new Option('اختر الإجابة',''));input.required=true;
         for(const [v,l] of options) input.append(new Option(l,v));
       }
-      valueWrap.appendChild(field('القيمة الصحيحة' + (cur !== null && cur !== undefined && cur !== '' ? ' (الحالية: ' + String(cur).slice(0, 60) + ')' : ''), input));
+      valueWrap.appendChild(field('القيمة الصحيحة' + (cur !== null && cur !== undefined && cur !== '' ? ' (الحالية: ' + (k==='shade'?({"present": "توجد مظلة (التغطية غير محددة)", "full": "مظلة تغطي كل الألعاب", "partial": "مظلة تغطي بعض الألعاب", "none": "ألعاب بلا مظلة"}[cur]||cur):String(cur)).slice(0, 60) + ')' : ''), input));
       valueWrap._input = input;
     }
     fieldSel.addEventListener('change', renderValueInput);

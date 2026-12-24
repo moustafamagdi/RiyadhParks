@@ -520,3 +520,11 @@ Diriyyah Park حديقة الدرعية|Diriyah Park
 الاسم المقترح مطابق للاسم الحالي. يمكنك رفض الاقتراح دون تعديل البيانات.|The proposed name is unchanged. You can reject it without changing park information.
 راجع الاسم الإنجليزي قبل اعتماد التغيير.|Review the English name before approving the change.
 راجع اختيار الاسم الإنجليزي أو صحّح الاسم المكتوب.|Check your English-name choice or correct the name you entered.
+هل توجد مظلة فوق ألعاب الأطفال؟|Is there a canopy over the playground?
+مظلة الألعاب|Playground canopy
+ألعاب بمظلة|Playground with canopy
+منطقة ألعاب الأطفال|Playground
+توجد مظلة (التغطية غير محددة)|Canopy present (coverage unknown)
+مظلة تغطي كل الألعاب|Full canopy coverage
+مظلة تغطي بعض الألعاب|Partial canopy coverage
+ألعاب بلا مظلة|No playground canopy

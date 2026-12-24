@@ -18,10 +18,11 @@ const BASE_ID_SET = new Set(baseIds);
 
 const REGIONS = ['وسط الرياض', 'شمال الرياض', 'جنوب الرياض', 'شرق الرياض', 'غرب الرياض'];
 const FEATURE_KEYS = ['walking','kids','cycling','sports','water','restrooms','parking','food','accessible','fenced','rubber'];
+const SHADES = ['present','full','partial','none'];
 const SURFACES = ['sand', 'rubber'];
 // Fields a correction/admin edit may change. Legacy Google fields (rating, reviews,
 // liveReviews) are deliberately excluded: curated data never overwrites them.
-const EDITABLE_FIELDS = ['name','district','region','lat','lng','hours24','hoursText','isFree','feeText','familyFriendly','features','description','mapUrl','fenced','surface','nameEn','districtEn','descriptionEn','hoursTextEn','feeTextEn'];
+const EDITABLE_FIELDS = ['name','district','region','lat','lng','hours24','hoursText','isFree','feeText','familyFriendly','features','description','mapUrl','fenced','surface','shade','nameEn','districtEn','descriptionEn','hoursTextEn','feeTextEn'];
 const RIYADH_BBOX = { latMin: 23.9, latMax: 25.3, lngMin: 46.0, lngMax: 47.6 };
 const MAX_BODY = 8192;
 const RL_HOUR = 5, RL_DAY = 20;
@@ -225,6 +226,7 @@ async function createSubmission(request, env, verifyVisitor, member=null) {
     } else {
       for (const [k,v] of Object.entries(body.fields)) {
         if (['isFree','hours24','fenced'].includes(k) && typeof v==='boolean') fields[k]=v;
+        else if (k==='shade' && SHADES.includes(v)) fields[k]=v;
         else if (k==='surface' && ['sand','rubber'].includes(v)) fields[k]=v;
         else if (k==='feeSar' && Number.isInteger(v) && v>=1 && v<=500) { fields.feeText=`${v} ريال`; fields.isFree=false; }
         else return bad('unsupported_field');
@@ -719,6 +721,7 @@ function validateField(key, value) {
       } catch { return bad('bad_url'); }
     }
     case 'fenced': return (value === true || value === false || value === null) ? ok(value) : bad('bad_fenced');
+    case 'shade': return (value === null || SHADES.includes(value)) ? ok(value) : bad('bad_shade');
     case 'surface': return (value === null || SURFACES.includes(value)) ? ok(value) : bad('bad_surface');
     default: return bad('field_not_editable');
   }

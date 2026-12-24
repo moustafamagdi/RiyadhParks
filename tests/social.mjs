@@ -6,6 +6,8 @@ const {app,env,sqlite:db}=makeInstance();Object.assign(env,{MEMBERS_ENABLED:'tru
 const now=Date.now(),users={};for(const [i,id]of ['one','two','three','stranger'].entries()){const token=String(i).repeat(43);users[id]={Cookie:'__Host-rp_session='+token};db.prepare('INSERT INTO members(id,alias,created_at) VALUES(?,?,?)').run(id,id,now);db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').run(await digest(token),id,now,now+86400000);}
 const request=(who,path='',body,method)=>call(app,env,'/api/member/social'+path,{headers:users[who],...(body===undefined?{}:{body}),method:method||(body?'POST':'GET')});
 const prefs=(lat=24.7,required=[],preferred=[])=>({lat,lng:46.7,required,preferred});
+const canopyParks=['full','partial','present','none',null].map(shade=>({id:String(shade),lat:24.7,lng:46.7,shade,surface:'rubber'}));
+assert.deepEqual(recommend(canopyParks,[{preferences:prefs(24.7,['shaded'])},{preferences:prefs(24.7,['rubber'])}]).parks.map(p=>p.id),['full','partial','present']);
 assert.equal((await call(app,env,'/api/member/social')).status,401);
 assert.equal((await call(app,env,'/api/member/social/friend-link',{method:'POST',body:{},headers:{...users.one,Origin:'https://evil.invalid'}})).status,403);
 async function befriend(a,b){const link=await request(a,'/friend-link',{}),code=new URL(link.data.url).hash.slice(8);assert.match(code,/^[a-f0-9]{24}$/);assert.equal((await request(b,'/friend-preview',{code})).data.alias,a);assert.equal((await request(b,'/friend-accept',{code})).status,200);return code;}

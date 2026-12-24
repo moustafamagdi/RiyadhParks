@@ -3,9 +3,9 @@ import {notification,friendRequestStatements,notificationsRequest} from './notif
 import base from './visit-base.js';
 const DAY=86400000,TTL=30*DAY;
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
-export const REQUIREMENTS=['walking','kids','cycling','sports','water','restrooms','parking','food','accessible','fenced','rubber','sand','free','hours24'];
+export const REQUIREMENTS=['walking','kids','cycling','sports','water','restrooms','parking','food','accessible','fenced','rubber','sand','shaded','free','hours24'];
 export const distance=(a,b)=>{const rad=n=>n*Math.PI/180,dlat=rad(b.lat-a.lat),dlng=rad(b.lng-a.lng);const h=Math.sin(dlat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dlng/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));};
-const has=(p,k)=>k==='free'?p.isFree===true:k==='hours24'?p.hours24===true:k==='sand'?p.surface==='sand':k==='rubber'?(p.surface==='rubber'||(p.surface==null&&(p.features||[]).includes('rubber'))):k==='fenced'?(p.fenced===true||(p.fenced==null&&(p.features||[]).includes('fenced'))):(p.features||[]).includes(k);
+const has=(p,k)=>k==='shaded'?['present','full','partial'].includes(p.shade):k==='free'?p.isFree===true:k==='hours24'?p.hours24===true:k==='sand'?p.surface==='sand':k==='rubber'?(p.surface==='rubber'||(p.surface==null&&(p.features||[]).includes('rubber'))):k==='fenced'?(p.fenced===true||(p.fenced==null&&(p.features||[]).includes('fenced'))):(p.features||[]).includes(k);
 export function recommend(parks,participants){
  if(participants.length<2||participants.some(p=>!p.preferences))return {ready:false,parks:[],alternatives:[]};
  const prefs=participants.map(p=>typeof p.preferences==='string'?JSON.parse(p.preferences):p.preferences),required=[...new Set(prefs.flatMap(p=>p.required))];

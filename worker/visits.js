@@ -1,6 +1,6 @@
 import base from './visit-base.js';
 const byId=new Map(base.map(p=>[p.id,p]));
-export const VISIT_QUESTIONS=['surface','restrooms','fenced','kids','walking','parking'];
+export const VISIT_QUESTIONS=['surface','restrooms','fenced','kids','walking','parking','shade'];
 const dayMs=86400000,riyadhOffsetMs=10800000;
 function visitDay(now){
   // Riyadh is UTC+03:00 year-round. ISO day keys keep the existing UNIQUE constraint usable.
@@ -11,7 +11,7 @@ function visitDay(now){
 const answeredToday=async(env,memberId,parkId,{day,legacyMonth,start,end})=>(await env.DB.prepare(
   'SELECT DISTINCT question FROM visit_answers WHERE member_id=? AND park_id=? AND (period=? OR (period=? AND submitted_at>=? AND submitted_at<?))'
 ).bind(memberId,parkId,day,legacyMonth,start,end).all()).results.map(r=>r.question);
-const validAnswer=(q,a)=>q==='surface'?['sand','rubber'].includes(a):['yes','no'].includes(a);
+const validAnswer=(q,a)=>q==='shade'?['present','full','partial','none'].includes(a):q==='surface'?['sand','rubber'].includes(a):['yes','no'].includes(a);
 export async function visitPark(env,id){
   const added=await env.DB.prepare('SELECT data FROM added_parks WHERE id=?').bind(id).first();
   let park=added?JSON.parse(added.data):byId.get(id);if(!park)return null;
@@ -19,6 +19,7 @@ export async function visitPark(env,id){
   return {...park,...Object.fromEntries(results.map(r=>[r.field,JSON.parse(r.value)])),_featuresKnown:!!(added&&Object.hasOwn(park,'features'))||results.some(r=>r.field==='features')};
 }
 export function visitFields(park,question,answer){
+  if(question==='shade')return {shade:answer};
   const features=[...new Set(park.features||[])];const feature=question==='surface'?'rubber':question;
   const on=question==='surface'?answer==='rubber':answer==='yes';
   const fields={features:features.filter(f=>f!==feature)};if(on)fields.features.push(feature);
@@ -28,16 +29,20 @@ export function visitFields(park,question,answer){
 export async function visitRequest(request,env,member,{reply,fail,bodyOf,limited,hashIp}){
   const url=new URL(request.url);
   if(url.pathname==='/api/member/visit-questions'&&request.method==='GET'){
-    const id=url.searchParams.get('parkId');if(!/^[a-z0-9-]{1,100}$/.test(id||'')||!await visitPark(env,id))return fail('unknown_park',404);
+    const id=url.searchParams.get('parkId');if(!/^[a-z0-9-]{1,100}$/.test(id||''))return fail('unknown_park',404);
+    const park=await visitPark(env,id);if(!park)return fail('unknown_park',404);
+    const priority=[];
+    if(!park.shade||park.shade==='present')priority.push('shade');
+    if(!park.surface&&!park.features?.includes('rubber'))priority.push('surface');
     const today=visitDay(Date.now()),answered=member?await answeredToday(env,member.id,id,today):[];
-    return reply({ok:true,parkId:id,period:today.day,signedIn:!!member,questions:VISIT_QUESTIONS,answered});
+    return reply({ok:true,parkId:id,period:today.day,signedIn:!!member,questions:VISIT_QUESTIONS,priority,answered});
   }
   if(url.pathname!=='/api/member/visit-answers'||request.method!=='POST')return fail('not_found',404);
   if(!member)return fail('login_required',401);
   if(env.SUBMISSIONS_ENABLED!=='true'||!['facts','complete'].includes(env.COMMUNITY_MODE)||!/^https:\/\/[a-z0-9.-]+\/[a-z0-9/_-]+[.]html$/i.test(env.PRIVACY_NOTICE_URL||''))return fail('submissions_disabled',503);
   const body=await bodyOf(request);
   if(!body||Object.keys(body).some(k=>!['parkId','answers'].includes(k))||!body.answers||typeof body.answers!=='object'||Array.isArray(body.answers)||!/^[a-z0-9-]{1,100}$/.test(body.parkId||''))return fail('invalid_request');
-  for(const [q,a]of Object.entries(body.answers))if(!VISIT_QUESTIONS.includes(q)||!['unsure',...(q==='surface'?['sand','rubber']:['yes','no'])].includes(a))return fail('invalid_request');
+  for(const [q,a]of Object.entries(body.answers))if(!VISIT_QUESTIONS.includes(q)||(a!=='unsure'&&!validAnswer(q,a)))return fail('invalid_request');
   const park=await visitPark(env,body.parkId);if(!park)return fail('unknown_park',404);
   const timestamp=Date.now(),today=visitDay(timestamp),old=await answeredToday(env,member.id,body.parkId,today);
   const answers=Object.entries(body.answers).filter(([q,a])=>validAnswer(q,a)&&!old.includes(q));
@@ -70,7 +75,7 @@ export async function visitSummary(env){
   for(const row of results){const key=row.parkId+':'+row.question;if(!groups.has(key)){if(groups.size>=20)continue;groups.set(key,{parkId:row.parkId,question:row.question,answers:[]});}groups.get(key).answers.push({answer:row.answer,count:row.count,pending:row.pending,approved:row.approved});}
   for(const group of groups.values()){
     if(!parks.has(group.parkId))parks.set(group.parkId,await visitPark(env,group.parkId));const p=parks.get(group.parkId);
-    group.current=!p?null:group.question==='surface'?p.surface:group.question==='fenced'?(typeof p.fenced==='boolean'?(p.fenced?'yes':'no'):null):((p.features||[]).includes(group.question)?'yes':p._featuresKnown?'no':null);
+    group.current=!p?null:group.question==='shade'?p.shade??null:group.question==='surface'?p.surface:group.question==='fenced'?(typeof p.fenced==='boolean'?(p.fenced?'yes':'no'):null):((p.features||[]).includes(group.question)?'yes':p._featuresKnown?'no':null);
     group.disputed=group.answers.length>1;
   }
   return {ok:true,since,groups:[...groups.values()]};

@@ -19,7 +19,7 @@ assert.equal((await call(app,env,'/api/member/visit-answers',{method:'POST',head
 assert.equal((await submit({surface:'wood'})).status,400);
 assert.equal((await submit({kids:'rubber'})).status,400);
 assert.equal((await submit({lighting:'yes'})).status,400);
-assert.deepEqual((await questions()).data.questions,['surface','restrooms','fenced','kids','walking','parking']);
+assert.deepEqual((await questions()).data.questions,['surface','restrooms','fenced','kids','walking','parking','shade']);
 env.SUBMISSIONS_ENABLED='false';
 assert.equal((await submit({walking:'yes'})).data.error,'submissions_disabled');
 env.SUBMISSIONS_ENABLED='true';
@@ -69,14 +69,17 @@ assert.equal(db.prepare('SELECT status FROM submissions WHERE id=?').get(older).
 assert.equal(db.prepare('SELECT COUNT(*) AS n FROM member_rewards WHERE submission_id=?').get(older).n,0);
 assert.ok((await decide(older,'reject')).data.ok,'An outdated visit answer may still be rejected');
 
-const amenities=await submit({kids:'yes',walking:'no',parking:'yes'});assert.equal(amenities.status,202);assert.equal(amenities.data.saved,3);
+assert.equal((await submit({shade:'yes'})).status,400);
+const amenities=await submit({shade:'partial',kids:'yes',walking:'no',parking:'yes'});assert.equal(amenities.status,202);assert.equal(amenities.data.saved,4);
 const saved=await questions();assert.deepEqual(new Set(saved.data.answered),new Set(saved.data.questions));
 assert.ok(!(JSON.parse(db.prepare("SELECT value FROM overrides WHERE park_id=? AND field='features'").get(parkId).value)).includes('kids'),'New answers stay pending');
 for(const id of amenities.data.ids)assert.ok((await decide(id)).data.ok);
 features=JSON.parse(db.prepare("SELECT value FROM overrides WHERE park_id=? AND field='features'").get(parkId).value);
 assert.ok(features.includes('kids')&&features.includes('parking')&&!features.includes('walking')&&features.includes('food'),'All new answers rebase on the latest amenities');
-assert.equal((await profile()).data.stats.points,25);
+assert.equal((await profile()).data.stats.points,30);
+assert.equal((await submit({shade:'full'})).data.saved,0);
 const updatedSummary=(await summary()).data.groups;
+assert.equal(updatedSummary.find(g=>g.question==='shade').current,'partial');
 assert.equal(updatedSummary.find(g=>g.question==='parking').current,'yes');
 assert.equal(updatedSummary.find(g=>g.question==='walking').current,'no');
 const pair=await Promise.all([submit({restrooms:'yes'},1),submit({restrooms:'yes'},1)]);assert.equal(pair.filter(r=>r.status===202).length,1);assert.ok(pair.every(r=>[200,202,409].includes(r.status)));

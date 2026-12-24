@@ -13,7 +13,7 @@ try {
 const db=await mf.getD1Database('DB');
 const sql=readFileSync(`${root}/worker/schema.sql`,'utf8').replace(/--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
 // Start with the previous constraint, then apply the pending D1 migration over a real saved answer.
-await db.batch(sql.map(s=>db.prepare(s.replace("('surface','restrooms','fenced','kids','walking','parking')","('surface','restrooms','fenced')"))));
+await db.batch(sql.map(s=>db.prepare(s.replace("('surface','restrooms','fenced','kids','walking','parking','shade')","('surface','restrooms','fenced')"))));
 await db.batch([
  db.prepare("INSERT INTO members(id,alias,created_at) VALUES('visit-member','Example tester',0)"),
  db.prepare("INSERT INTO submissions(id,type,park_id,payload,status,submitted_at) VALUES('legacy-answer','correction','park','{}','approved','2026-01-01')"),
@@ -21,6 +21,8 @@ await db.batch([
 ]);
 const migrate=readFileSync(`${root}/worker/migrations/0010_expand_visit_questions.sql`,'utf8').replace(/--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
 await db.batch(migrate.map(s=>db.prepare(s)));
+const shadeMigration=readFileSync(`${root}/worker/migrations/0011_playground_shade.sql`,'utf8').replace(/--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean);
+await db.batch(shadeMigration.map(s=>db.prepare(s)));
 assert.equal((await db.prepare("SELECT answer FROM visit_answers WHERE submission_id='legacy-answer'").first()).answer,'no');
 await db.batch([
  db.prepare("INSERT INTO submissions(id,type,park_id,payload,status,submitted_at) VALUES('new-answer','correction','park','{}','pending','2026-01-02')"),

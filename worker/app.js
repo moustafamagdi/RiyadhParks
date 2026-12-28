@@ -1,5 +1,6 @@
 import {visitPark,visitFields,visitSummary} from './visits.js';
 import baseIds from './base-ids.js';
+import parkFacts from '../site/park-facts.cjs';
 import {handleMemberRequest,rewardStatements,revokeRewards} from './members.js';
 const BASE_ID_SET = new Set(baseIds);
 /**
@@ -22,7 +23,7 @@ const SHADES = ['present','full','partial','none'];
 const SURFACES = ['sand', 'rubber'];
 // Fields a correction/admin edit may change. Legacy Google fields (rating, reviews,
 // liveReviews) are deliberately excluded: curated data never overwrites them.
-const EDITABLE_FIELDS = ['name','district','region','lat','lng','hours24','hoursText','isFree','feeText','familyFriendly','features','description','mapUrl','fenced','surface','shade','nameEn','districtEn','descriptionEn','hoursTextEn','feeTextEn'];
+const EDITABLE_FIELDS = ['name','district','region','lat','lng','hours24','hoursText','hoursSource','hoursVerifiedOn','isFree','feeText','familyFriendly','features','description','mapUrl','fenced','surface','shade','nameEn','districtEn','descriptionEn','hoursTextEn','feeTextEn'];
 const RIYADH_BBOX = { latMin: 23.9, latMax: 25.3, lngMin: 46.0, lngMax: 47.6 };
 const MAX_BODY = 8192;
 const RL_HOUR = 5, RL_DAY = 20;
@@ -385,6 +386,7 @@ async function decideSubmission(request, env, id, actor) {
     }else if(body.nameReview!==undefined)return bad('bad_name_review');
     const added = await env.DB.prepare('SELECT data FROM added_parks WHERE id=?').bind(rec.park_id).first();
     const before = added ? JSON.parse(added.data) : await getOverride(env, rec.park_id);
+    clearStaleHoursEvidence(checked);
     const after = { ...before, ...checked };
     statements = added ? [env.DB.prepare('UPDATE added_parks SET data=? WHERE id=?').bind(JSON.stringify(after), rec.park_id)] : buildOverrideStatements(env, rec.park_id, after);
     target = rec.park_id;
@@ -444,6 +446,7 @@ async function adminEditPark(request, env, parkId, actor) {
   }
   if (Object.keys(checked).length === 0) return { ok: false, error: 'no_fields' };
   if(Object.hasOwn(checked,'name')||Object.hasOwn(checked,'nameEn')) await preserveParkNames(env,parkId,checked);
+  clearStaleHoursEvidence(checked);
 
   const now = new Date().toISOString();
   const addedRow = await env.DB.prepare('SELECT data FROM added_parks WHERE id = ?').bind(parkId).first();
@@ -690,6 +693,15 @@ async function rateLimit(env, request) {
 
 /* ---------------- validation helpers ---------------- */
 
+// A changed schedule is a new claim. Only an explicit owner review may carry
+// fresh provenance for it; visitor corrections cannot supply those fields.
+function clearStaleHoursEvidence(fields) {
+  if(Object.hasOwn(fields,'hoursText')&&!Object.hasOwn(fields,'hoursTextEn'))fields.hoursTextEn='';
+  if(['hours24','hoursText','hoursTextEn'].some(k=>Object.hasOwn(fields,k))&&
+     (!Object.hasOwn(fields,'hoursSource')||!Object.hasOwn(fields,'hoursVerifiedOn'))) {
+    fields.hoursSource='';fields.hoursVerifiedOn='';
+  }
+}
 function validateField(key, value) {
   const englishLimits={nameEn:120,districtEn:80,descriptionEn:800,hoursTextEn:180,feeTextEn:80};
   if(key in englishLimits) return typeof value==='string'&&value.length<=englishLimits[key]?ok(cleanText(value,englishLimits[key])||''):bad('bad_english_text');
@@ -703,6 +715,8 @@ function validateField(key, value) {
     }
     case 'hours24': case 'isFree': case 'familyFriendly':
       return typeof value === 'boolean' ? ok(value) : bad('bad_bool');
+    case 'hoursSource': return typeof value==='string'&&value.length<=180?ok(cleanText(value,180)||''):bad('bad_hours_source');
+    case 'hoursVerifiedOn': return value===''||parkFacts.validHoursDate(value)?ok(value):bad('bad_hours_date');
     case 'hoursText': { const v = cleanText(value, 120); return ok(v || ''); }
     case 'feeText': { const v = cleanText(value, 60); return ok(v || ''); }
     case 'description': { const v = cleanText(value, 500); return ok(v || ''); }

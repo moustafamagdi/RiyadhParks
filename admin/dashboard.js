@@ -4,7 +4,7 @@
 const API = '';
 const FIELD_LABELS = {
   name: 'الاسم', district: 'الحي', region: 'المنطقة', lat: 'خط العرض', lng: 'خط الطول',
-  hours24: 'مفتوحة 24 ساعة', hoursText: 'المواعيد', isFree: 'الدخول مجاني', feeText: 'الرسوم',
+  hours24: 'مفتوحة 24 ساعة', hoursText: 'المواعيد', hoursSource:'مصدر المواعيد العام', hoursVerifiedOn:'تاريخ التحقق من المواعيد', isFree: 'الدخول مجاني', feeText: 'الرسوم',
   familyFriendly: 'مناسبة للعائلات', features: 'المميزات', description: 'الوصف',
   mapUrl: 'رابط الخريطة', fenced: 'مسوّرة', shade: 'مظلة الألعاب', surface: 'أرضية الألعاب',
   nameEn:'الاسم بالإنجليزية',districtEn:'الحي بالإنجليزية',descriptionEn:'الوصف بالإنجليزية',hoursTextEn:'المواعيد بالإنجليزية',feeTextEn:'الرسوم بالإنجليزية'
@@ -343,6 +343,9 @@ function openEditor(id) {
   }));
   form.appendChild(boolField('hours24'));
   form.appendChild(textField('hoursText'));
+  form.appendChild(textField('hoursSource'));
+  form.appendChild(textField('hoursVerifiedOn','date'));
+  form.appendChild(el('p','sm:col-span-2 text-xs text-slate-600','لإدراج الحديقة في فلتر 24 ساعة، سجل 24/7 في المواعيد ومصدرًا عامًا وتاريخ تحقق؛ لا تدخل معلومات شخصية.'));
   form.appendChild(boolField('isFree'));
   form.appendChild(textField('feeText'));
   form.appendChild(boolField('familyFriendly'));
@@ -512,7 +515,7 @@ function addExtraOwnerTools() {
   redact.append(el('p','text-xs','صحّح النص المنشور أولًا في تبويب تعديل الحدائق. التنقيح يزيل النص المطابق من السجل النشط لهذه الحديقة، وليس من نسخ الاستعادة فورًا.'));
   const id=input(redact,'معرّف الحديقة للتنقيح');id.dir='ltr';
   const field=el('select','border rounded p-2');field.setAttribute('aria-label','الحقل الذي صُحّح');
-  for(const k of ['name','district','hoursText','feeText','description','mapUrl'])field.append(new Option(FIELD_LABELS[k],k));redact.append(field);
+  for(const k of ['name','district','hoursText','hoursSource','feeText','description','mapUrl'])field.append(new Option(FIELD_LABELS[k],k));redact.append(field);
   const value=input(redact,'النص المطابق المراد تنقيحه');value.maxLength=200;
   const apply=button(redact,'تنقيح السجل النشط');apply.dataset.adminTone='danger';apply.dataset.adminAction='redact';
   redact.onsubmit=async e=>{e.preventDefault();if(!confirm('تنقيح النص المطابق من السجل النشط؟'))return;apply.disabled=true;try{const r=await api('/api/admin/parks/'+encodeURIComponent(id.value.trim())+'/redact',{method:'POST',body:JSON.stringify({field:field.value,value:value.value})});redact.reset();toast('السجلات المنقّحة: '+r.redactedRows);await loadHistory();}catch(err){toast(err.message==='still_present'?'صحّح النص الموجود في الحديقة أولًا.':'تعذر التنقيح. راجع المعرّف والنص.');}finally{apply.disabled=false;}};

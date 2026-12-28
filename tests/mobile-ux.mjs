@@ -10,7 +10,8 @@ try{
  for(const width of [320,360,390])for(const lang of ['ar','en']){
   const context=await browser.newContext({viewport:{width,height:844}}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.route(/arcgisonline|overpass|openstreetmap|local\.example\.invalid/,r=>r.abort());
-  await p.goto(origin+'/?lang='+lang);await p.locator('.rp-primary-nav').waitFor();await p.locator('#parksList article').first().waitFor();
+  await p.route('https://local.example.invalid/api/public/overlay',r=>r.fulfill({contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify({ok:true,overrides:{'amana-379':{hours24:true,hoursText:'24/7',hoursSource:'Synthetic public schedule',hoursVerifiedOn:'2026-01-01'}},addedParks:[]})}));
+  await p.goto(origin+'/?lang='+lang);await p.locator('.rp-primary-nav').waitFor();await p.locator('#parksList article').first().waitFor();await p.waitForFunction(()=>window.RPParks?.get().find(p=>p.id==='amana-379')?.hoursSource);
   assert.equal(await p.locator('.rp-primary-nav > *').count(),4);
   const compact=await p.evaluate(()=>{
     const box=s=>document.querySelector(s).getBoundingClientRect();

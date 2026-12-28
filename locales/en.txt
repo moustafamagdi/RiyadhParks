@@ -528,3 +528,8 @@ Diriyyah Park حديقة الدرعية|Diriyah Park
 مظلة تغطي كل الألعاب|Full canopy coverage
 مظلة تغطي بعض الألعاب|Partial canopy coverage
 ألعاب بلا مظلة|No playground canopy
+
+مصدر المواعيد العام|Public opening-hours source
+تاريخ التحقق من المواعيد|Opening-hours verification date
+لإدراج الحديقة في فلتر 24 ساعة، سجل 24/7 في المواعيد ومصدرًا عامًا وتاريخ تحقق؛ لا تدخل معلومات شخصية.|For the 24-hour filter, enter 24/7, a public source and verification date; do not include personal information.
+لا تظهر في فلتر 24 ساعة إلا الحدائق ذات مواعيد مؤكدة لكل أيام الأسبوع. جرّب إلغاء الفلتر.|Only parks with confirmed all-week hours appear in the 24-hour filter. Try clearing the filter.

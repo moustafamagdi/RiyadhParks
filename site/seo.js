@@ -12,10 +12,10 @@
  const en=document.documentElement.lang==='en',status=document.getElementById('rpDetailFreshness');
  try{
   const r=await fetch(window.RP_API_BASE+'/api/public/overlay',{cache:'no-store'});if(!r.ok)throw Error();const data=await r.json();if(!data.ok)throw Error();
-  Object.assign(park,data.overrides?.[park.id]||{});
+  window.RPFacilityFacts.applyParkOverlay(park,data.overrides?.[park.id]||{});
   const value=k=>String(en?(park[k+'En']||window.RPUI?.english?.(park[k])||park[k]||''):park[k]||'');
   for(const k of ['name','description']){const e=document.querySelector('[data-park-field="'+k+'"]');if(e)e.textContent=value(k);}
-  const facts=[value('district'),value('region'),value('feeText'),park.hours24?(en?'Listed as open 24 hours; confirm before visiting':'مسجلة كمفتوحة 24 ساعة؛ تحقق قبل الزيارة'):value('hoursText')];
+  const facts=[value('district'),value('region'),value('feeText'),window.RPFacilityFacts.hoursLabel(park,en,x=>window.RPUI?.english?.(x)||x)];
   facts.forEach((v,i)=>{const e=document.querySelector('[data-park-fact="'+i+'"]');if(e)e.textContent=v;});
   const features={walking:['مسارات مشي','Walking paths'],kids:['ألعاب أطفال','Playground'],cycling:['مسار دراجات','Cycling path'],sports:['ملاعب رياضية','Sports courts'],water:['بحيرة أو نوافير','Lake or fountains'],restrooms:['دورات مياه','Restrooms'],parking:['مواقف سيارات','Parking'],food:['مقاهٍ أو أكشاك','Cafés or kiosks'],accessible:['مهيأة لذوي الإعاقة','Accessible'],...window.RPFacilityFacts.labels};
   const list=document.getElementById('rpDetailFeatures');if(list){list.replaceChildren();

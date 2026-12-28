@@ -1,11 +1,12 @@
 import {addressSearch} from './geocode.js';
 import {notification,friendRequestStatements,notificationsRequest} from './notifications.js';
 import base from './visit-base.js';
+import parkFacts from '../site/park-facts.cjs';
 const DAY=86400000,TTL=30*DAY;
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
 export const REQUIREMENTS=['walking','kids','cycling','sports','water','restrooms','parking','food','accessible','fenced','rubber','sand','shaded','free','hours24'];
 export const distance=(a,b)=>{const rad=n=>n*Math.PI/180,dlat=rad(b.lat-a.lat),dlng=rad(b.lng-a.lng);const h=Math.sin(dlat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dlng/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,h)));};
-const has=(p,k)=>k==='shaded'?['present','full','partial'].includes(p.shade):k==='free'?p.isFree===true:k==='hours24'?p.hours24===true:k==='sand'?p.surface==='sand':k==='rubber'?(p.surface==='rubber'||(p.surface==null&&(p.features||[]).includes('rubber'))):k==='fenced'?(p.fenced===true||(p.fenced==null&&(p.features||[]).includes('fenced'))):(p.features||[]).includes(k);
+const has=(p,k)=>k==='shaded'?['present','full','partial'].includes(p.shade):k==='free'?p.isFree===true:k==='hours24'?parkFacts.hasVerified24Hours(p):k==='sand'?p.surface==='sand':k==='rubber'?(p.surface==='rubber'||(p.surface==null&&(p.features||[]).includes('rubber'))):k==='fenced'?(p.fenced===true||(p.fenced==null&&(p.features||[]).includes('fenced'))):(p.features||[]).includes(k);
 export function recommend(parks,participants){
  if(participants.length<2||participants.some(p=>!p.preferences))return {ready:false,parks:[],alternatives:[]};
  const prefs=participants.map(p=>typeof p.preferences==='string'?JSON.parse(p.preferences):p.preferences),required=[...new Set(prefs.flatMap(p=>p.required))];
@@ -19,7 +20,8 @@ export function recommend(parks,participants){
 async function catalogue(env){
  const [added,overrides]=await env.DB.batch([env.DB.prepare('SELECT id,data FROM added_parks'),env.DB.prepare('SELECT park_id,field,value FROM overrides')]);
  const parks=new Map(base.map(p=>[p.id,{...p}]));for(const r of added.results)parks.set(r.id,{...JSON.parse(r.data),id:r.id});
- for(const r of overrides.results){const p=parks.get(r.park_id);if(p)p[r.field]=JSON.parse(r.value);}
+ const changes=new Map();for(const r of overrides.results){if(!changes.has(r.park_id))changes.set(r.park_id,{});changes.get(r.park_id)[r.field]=JSON.parse(r.value);}
+ for(const [id,delta] of changes)if(parks.has(id))parkFacts.applyParkOverlay(parks.get(id),delta);
  return [...parks.values()];
 }
 const validPrefs=p=>p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).every(k=>['lat','lng','required','preferred'].includes(k))&&Number.isFinite(p.lat)&&p.lat>=23.9&&p.lat<=25.3&&Number.isFinite(p.lng)&&p.lng>=46&&p.lng<=47.6&&['required','preferred'].every(k=>Array.isArray(p[k])&&p[k].length<=REQUIREMENTS.length&&new Set(p[k]).size===p[k].length&&p[k].every(x=>REQUIREMENTS.includes(x)))&&!p.required.some(k=>p.preferred.includes(k));

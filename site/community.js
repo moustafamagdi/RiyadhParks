@@ -39,7 +39,7 @@
 
     for (const p of state.parks) {
       const delta = ov.overrides[p.id];
-      if (delta) { Object.assign(p, delta); if ('district' in delta) p.districtKey=delta.district; }
+      if (delta) { window.RPFacilityFacts.applyParkOverlay(p,delta); if ('district' in delta) p.districtKey=delta.district; }
     }
     for(const p of state.parks) p.visitorRating=ov.visitorRatings?.[p.id]||null;
     for (const np of ov.addedParks || []) {

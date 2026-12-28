@@ -367,7 +367,7 @@
           area: ap.a,
           rating: null,
           reviews: null,
-          hours24: true,
+          hours24: false,
           hoursText: 'حديقة عامة (بيانات أمانة منطقة الرياض)',
           isFree: true,
           feeText: 'دخول مجاني',
@@ -458,7 +458,7 @@
         }
         if (state.entryFilter === 'free' && !p.isFree) return false;
         if (state.entryFilter === 'paid' && p.isFree) return false;
-        if (state.hoursFilter === '24h' && !p.hours24) return false;
+        if (state.hoursFilter === '24h' && !window.RPFacilityFacts.hasVerified24Hours(p)) return false;
         if(state.selectedFeatures.size){
           const {amenities,fence,surface,shade}=window.RPFacilityFacts.read(p);
           for(const f of state.selectedFeatures){
@@ -541,6 +541,7 @@
       ? `${window.RPUI?.language==='en'?'/en':''}/parks/${encodeURIComponent(park.id)}/`
       : '';
     function buildPopupHtml(park, isNearest) {
+      const hours=window.RPFacilityFacts.hoursLabel(park,window.RPUI?.language==='en',window.RPUI?.english);
       park=window.RPUI?.displayPark(park)||park;
       const en=window.RPUI?.language==='en',details=rpDetailsHref(park);
       const distBadge = park.distance !== null
@@ -571,7 +572,7 @@
               ${[facts.fence,facts.surface,facts.shade].filter(Boolean).map(key=>rpSafetyBadge(key)).join('')}
               ${distBadge}
             </div>
-            <p class="text-[11px] text-slate-600 leading-relaxed">${rpEscape(park.hoursText)}</p>
+            <p data-original-content class="text-[11px] text-slate-600 leading-relaxed">${rpEscape(hours)}</p>
             <p class="text-xs text-slate-700 leading-relaxed">${rpEscape(park.description)}</p>
             <div class="flex flex-wrap gap-1 pt-0.5">${tags}</div>${!park.id.startsWith('osm-')?`<button type="button" class="rp-visit-link" data-original-content data-rp-visit="${rpEscape(park.id)}">${window.RPUI?.language==='en'?'Visited? Share what you saw':'زرت الحديقة؟ شارك معلوماتك'}</button>`:''}
             ${park.visitorRating ? `<div class="text-xs text-teal-700">تقييمات زوار الدليل: ★ ${Number(park.visitorRating.avg)} (${Number(park.visitorRating.count)}) <button type="button" data-rp-action="read" data-park-id="${rpEscape(park.id)}">قراءة</button></div>` : ''}
@@ -708,7 +709,7 @@
               <i data-lucide="search-x" class="w-6 h-6"></i>
             </div>
             <p class="text-sm font-bold text-slate-700">لا توجد حدائق مطابقة للفلاتر الحالية</p>
-            <p class="text-xs text-slate-500 mt-1">جرب إزالة بعض المميزات أو تغيير المنطقة</p>
+            <p class="text-xs text-slate-500 mt-1">${state.hoursFilter==='24h'?'لا تظهر في فلتر 24 ساعة إلا الحدائق ذات مواعيد مؤكدة لكل أيام الأسبوع. جرّب إلغاء الفلتر.':'جرب إزالة بعض المميزات أو تغيير المنطقة'}</p>
           </div>
         `;
         lucide.createIcons();
@@ -717,6 +718,7 @@
 
       const visibleList = currentFiltered.slice(0, state.listLimit);
       visibleList.forEach(park => {
+        const hours=window.RPFacilityFacts.hoursLabel(park,window.RPUI?.language==='en',window.RPUI?.english);
         park=window.RPUI?.displayPark(park)||park;
         const isNearest = currentNearest && currentNearest.id === park.id;
         const isSelected = state.selectedParkId === park.id;
@@ -761,7 +763,7 @@
 
           <div class="rp-park-facts flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px]">
             <span class="px-2 py-0.5 rounded-full font-semibold ${park.isFree ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${rpEscape(park.feeText)}</span>
-            <span class="text-slate-500">${park.hours24 ? 'مسجلة 24 ساعة؛ تحقق قبل الزيارة' : rpEscape(park.hoursText)}</span>
+            <span data-original-content class="text-slate-500">${rpEscape(hours)}</span>
           </div>
 
           <div class="rp-park-tags flex flex-wrap gap-1 mt-2.5">${featureBadges}</div>
@@ -1112,7 +1114,7 @@
             area: null,
             rating: null,
             reviews: null,
-            hours24: true,
+            hours24: false,
             hoursText: 'حديقة عامة (OpenStreetMap)',
             isFree: true,
             feeText: 'دخول مجاني',
@@ -1185,7 +1187,7 @@
               lng,
               rating: null,
               reviews: null,
-              hours24: el.tags?.opening_hours === '24/7' || !el.tags?.opening_hours,
+              hours24: false, // OSM schedule without dated review is not verified.
               hoursText: el.tags?.opening_hours || 'مفتوحة للعموم (OpenStreetMap)',
               isFree: el.tags?.fee !== 'yes',
               feeText: el.tags?.fee === 'yes' ? 'برسوم' : 'دخول مجاني',
